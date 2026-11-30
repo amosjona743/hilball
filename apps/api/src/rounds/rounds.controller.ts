@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Query } from "@nestjs/common";
+import { Controller, Get, Param, Query } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { RoundsService } from "./rounds.service";
 
@@ -30,19 +30,5 @@ export class RoundsController {
   @ApiOperation({ summary: "Get a round by id" })
   getById(@Param("id") id: string) {
     return this.rounds.getById(id);
-  }
-
-  @Post("bets")
-  @HttpCode(501)
-  @ApiOperation({ summary: "Place bet (stub — not enabled in Phase 3)" })
-  placeBet(@Body() _body: unknown) {
-    return this.rounds.placeBetStub();
-  }
-
-  @Post("bets/:betId/cashout")
-  @HttpCode(501)
-  @ApiOperation({ summary: "Cash out (stub — not enabled in Phase 3)" })
-  cashOut(@Param("betId") _betId: string) {
-    return this.rounds.cashOutStub();
   }
 }

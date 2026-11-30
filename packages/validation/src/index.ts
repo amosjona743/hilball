@@ -450,3 +450,43 @@ export function validateRoundsPauseInput(input: unknown): ValidationResult<Round
   }
   return { ok: true, value: { paused: body.paused, reason } };
 }
+
+export const DEMO_TOP_UP_MAX_MINOR = 100_000;
+
+export interface DemoTopUpInput {
+  amountMinor: number;
+  idempotencyKey: string;
+}
+
+export function validateDemoTopUpInput(
+  input: unknown,
+  defaultAmountMinor: number,
+): ValidationResult<DemoTopUpInput> {
+  if (!input || typeof input !== "object") {
+    return { ok: false, errors: ["body must be an object"] };
+  }
+  const body = input as Record<string, unknown>;
+  const errors: string[] = [];
+
+  let amountMinor = defaultAmountMinor;
+  if (body.amountMinor !== undefined && body.amountMinor !== null) {
+    if (!isPositiveInteger(body.amountMinor)) {
+      errors.push("amountMinor must be a positive integer (minor units)");
+    } else if (body.amountMinor > DEMO_TOP_UP_MAX_MINOR) {
+      errors.push(`amountMinor must be <= ${DEMO_TOP_UP_MAX_MINOR}`);
+    } else {
+      amountMinor = body.amountMinor;
+    }
+  }
+
+  if (typeof body.idempotencyKey !== "string" || body.idempotencyKey.length < 8) {
+    errors.push("idempotencyKey must be at least 8 characters");
+  } else if (body.idempotencyKey.length > 128) {
+    errors.push("idempotencyKey must be at most 128 characters");
+  }
+
+  if (errors.length > 0 || typeof body.idempotencyKey !== "string") {
+    return { ok: false, errors };
+  }
+  return { ok: true, value: { amountMinor, idempotencyKey: body.idempotencyKey } };
+}

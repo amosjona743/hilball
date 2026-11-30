@@ -31,13 +31,8 @@ describe("WalletMode", () => {
 
 describe("ProductGates type contract", () => {
   it("types realMoneyEnabled as literal false", () => {
-    const gates = {
-      realMoneyEnabled: false as const,
-      demoPlayEnabled: true,
-      paymentsEnabled: false as const,
-    };
+    const gates = { realMoneyEnabled: false as const, demoPlayEnabled: true };
     assert.equal(gates.realMoneyEnabled, false);
-    assert.equal(gates.paymentsEnabled, false);
   });
 });
 
@@ -66,5 +61,13 @@ describe("AdminRole permissions", () => {
     assert.equal(AdminRole.SUPER_ADMIN, "SUPER_ADMIN");
     assert.equal(adminHasPermission(AdminRole.SUPPORT_READ, "rounds:read"), true);
     assert.equal(adminHasPermission(AdminRole.SUPPORT_READ, "rounds:pause"), false);
+  });
+});
+
+describe("Phase 8–9 shared contracts", () => {
+  it("exports DEMO virtual credits + Redis channel constants", async () => {
+    const mod = await import("./index.js");
+    assert.equal(mod.DEMO_VIRTUAL_CREDITS_MINOR, 10_000);
+    assert.equal(mod.ROUNDS_REDIS_CHANNEL, "hilball:rounds");
   });
 });

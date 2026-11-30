@@ -21,7 +21,7 @@ import {
   validatePasswordResetRequestInput,
   validateRegisterInput,
 } from "@hilball/validation";
-import { AuditAction, VerificationPurpose, WalletMode } from "@prisma/client";
+import { AuditAction, LedgerEntryType, VerificationPurpose, WalletMode } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { EMAIL_PROVIDER, type EmailProvider } from "../notifications/email.provider";
 import type { RequestMeta } from "./auth.types";
@@ -49,6 +49,7 @@ export class AuthService {
     }
 
     const passwordHash = await hashPassword(input.password);
+    const welcomeCredits = 10_000;
     const user = await this.prisma.user.create({
       data: {
         email: input.email,
@@ -61,7 +62,8 @@ export class AuthService {
           create: {
             mode: WalletMode.DEMO,
             currency: "USD",
-            availableMinor: 0,
+            // FREE DEMO starting virtual credits (integer minor units).
+            availableMinor: welcomeCredits,
             heldMinor: 0,
           },
         },
@@ -77,6 +79,53 @@ export class AuthService {
         },
       },
     });
+
+    // Ensure DEMO wallet + welcome VIRTUAL CREDITS ledger (nested create may be ignored by some stores).
+    let demoWallet = await this.prisma.wallet.findFirst({
+      where: { userId: user.id, mode: WalletMode.DEMO },
+    });
+    if (!demoWallet) {
+      demoWallet = await this.prisma.wallet.create({
+        data: {
+          userId: user.id,
+          mode: WalletMode.DEMO,
+          currency: "USD",
+          availableMinor: welcomeCredits,
+          heldMinor: 0,
+        },
+      });
+    }
+    const existingWelcome = await this.prisma.ledgerEntry.findUnique({
+      where: { idempotencyKey: `demo_start:${user.id}` },
+    });
+    if (!existingWelcome) {
+      await this.prisma.ledgerEntry.create({
+        data: {
+          walletId: demoWallet.id,
+          type: LedgerEntryType.DEMO_TOP_UP,
+          amountMinor: welcomeCredits,
+          balanceAfterMinor: demoWallet.availableMinor,
+          idempotencyKey: `demo_start:${user.id}`,
+          referenceType: "demo_welcome",
+          referenceId: user.id,
+          metadata: { creditKind: "VIRTUAL_DEMO", realMoneyEnabled: false },
+        },
+      });
+      await this.prisma.auditLog.create({
+        data: {
+          action: AuditAction.DEMO_TOP_UP,
+          userId: user.id,
+          entityType: "wallet",
+          entityId: demoWallet.id,
+          payload: {
+            amountMinor: welcomeCredits,
+            creditKind: "VIRTUAL_DEMO",
+            reason: "welcome",
+            realMoneyEnabled: false,
+          },
+        },
+      });
+    }
 
     await this.issueEmailVerification(user.id, user.email);
 

@@ -1,6 +1,7 @@
 import { loadConfig } from "@hilball/configuration";
-import { ROUNDS_PAUSED_CONFIG_KEY } from "@hilball/shared-types";
+import { ROUNDS_PAUSED_CONFIG_KEY, ROUNDS_REDIS_CHANNEL } from "@hilball/shared-types";
 import { PrismaClient } from "@prisma/client";
+import { Redis } from "ioredis";
 import { InMemoryRoundBroadcast, RedisRoundBroadcast } from "./broadcast.js";
 import { RoundEngine } from "./engine.js";
 import { PrismaRoundStore } from "./prisma-store.js";
@@ -9,6 +10,7 @@ import { PRODUCTION_TIMING } from "./timing.js";
 /**
  * Round engine entrypoint.
  * Owns round lifecycle; client animation never decides money.
+ * Publishes ticks/lifecycle to Redis `hilball:rounds` for Phase 8 WS gateway.
  * Real-money remains disabled via configuration gates.
  * Honors admin `rounds.paused` GameConfig before opening new rounds.
  */
@@ -25,12 +27,44 @@ async function main() {
   await prisma.$connect();
 
   const memory = new InMemoryRoundBroadcast();
-  // Redis pub/sub stub for Phase 8 WS gateway — uses a no-op publisher until a client is wired.
-  const redisStub = new RedisRoundBroadcast(async (channel, payload) => {
-    // Mirror to stdout for local observability; replace with ioredis PUBLISH later.
+
+  let redis: Redis | null = null;
+  let redisPublish: (channel: string, payload: string) => Promise<unknown> = async (
+    channel,
+    payload,
+  ) => {
     // eslint-disable-next-line no-console
-    console.log(JSON.stringify({ channel, payload: JSON.parse(payload) }));
-  });
+    console.log(JSON.stringify({ channel, payload: JSON.parse(payload), transport: "stdout-fallback" }));
+  };
+
+  try {
+    redis = new Redis(config.redisUrl, {
+      maxRetriesPerRequest: 1,
+      lazyConnect: true,
+      enableReadyCheck: true,
+    });
+    redis.on("error", (err) => {
+      // eslint-disable-next-line no-console
+      console.warn("[round-engine] redis error", err.message);
+    });
+    await redis.connect();
+    const client = redis;
+    redisPublish = async (channel, payload) => client.publish(channel, payload);
+    // eslint-disable-next-line no-console
+    console.log(JSON.stringify({ service: "round-engine", redis: "connected", channel: ROUNDS_REDIS_CHANNEL }));
+  } catch (err) {
+    // eslint-disable-next-line no-console
+    console.warn(
+      "[round-engine] Redis unavailable — broadcasting to stdout only",
+      err instanceof Error ? err.message : err,
+    );
+    if (redis) {
+      redis.disconnect();
+      redis = null;
+    }
+  }
+
+  const redisStub = new RedisRoundBroadcast(redisPublish, ROUNDS_REDIS_CHANNEL);
 
   const broadcast = {
     async publishTick(message: Parameters<InMemoryRoundBroadcast["publishTick"]>[0]) {
@@ -58,6 +92,13 @@ async function main() {
 
   const shutdown = async () => {
     engine.stop();
+    if (redis) {
+      try {
+        await redis.quit();
+      } catch {
+        redis.disconnect();
+      }
+    }
     await prisma.$disconnect();
   };
   process.on("SIGINT", () => {
@@ -73,6 +114,8 @@ async function main() {
       service: "round-engine",
       realMoneyEnabled: config.realMoneyEnabled,
       redisUrlConfigured: Boolean(config.redisUrl),
+      redisConnected: Boolean(redis),
+      channel: ROUNDS_REDIS_CHANNEL,
       timing: PRODUCTION_TIMING,
     }),
   );

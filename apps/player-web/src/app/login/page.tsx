@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { AuthShell, buttonStyle, fieldStyle, labelStyle } from "../../components/AuthShell";
 import { apiPost, type AuthResponse } from "../../lib/api";
+import { saveSession } from "../../lib/session";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -19,12 +20,17 @@ export default function LoginPage() {
     setLoading(true);
     try {
       const result = await apiPost<AuthResponse>("/auth/login", { email, password });
+      saveSession({
+        accessToken: result.tokens.accessToken,
+        refreshToken: result.tokens.refreshToken,
+        user: {
+          id: result.user.id,
+          email: result.user.email,
+          displayName: result.user.displayName,
+          isDemoAccount: result.user.isDemoAccount,
+        },
+      });
       if (typeof window !== "undefined") {
-        window.sessionStorage.setItem("hilball_access", result.tokens.accessToken);
-        window.sessionStorage.setItem(
-          "hilball_display_name",
-          result.user.displayName || result.user.email,
-        );
         window.location.assign("/play");
         return;
       }

@@ -5,6 +5,7 @@
  * Real-money paths are disabled — do not enable WalletMode.REAL
  * until licences, certification, and provider approvals are documented.
  *
+ * FREE DEMO / VIRTUAL CREDITS (Phase 9) use WalletMode.DEMO only.
  * All balances and mutations use integer minor units (no floats).
  */
 
@@ -57,3 +58,10 @@ export {
   type LedgerPostResult,
   type PostedLedgerEntry,
 } from "./ledger.js";
+
+export {
+  DEMO_VIRTUAL_CREDITS_MINOR,
+  applyDemoTopUp,
+  toWalletPublic,
+  type DemoWalletPort,
+} from "./demo-port.js";

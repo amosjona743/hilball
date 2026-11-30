@@ -350,6 +350,8 @@ export interface BetPublic {
     payoutMinor: number;
     createdAt: string;
   } | null;
+  /** Present on DEMO API responses — real-money bets stay disabled. */
+  walletMode?: WalletMode.DEMO;
 }
 
 /**
@@ -379,4 +381,59 @@ export interface PanelBetView {
   /** True when the UI is previewing against HTTP 501 stubs. */
   stubPreview: boolean;
   lastError: string | null;
+}
+
+/** Redis / WS channel for round broadcasts (Phase 8). */
+export const ROUNDS_REDIS_CHANNEL = "hilball:rounds";
+
+/** Default FREE DEMO virtual-credit grant (integer minor units). */
+export const DEMO_VIRTUAL_CREDITS_MINOR = 10_000;
+
+/** Public DEMO wallet balance (real-money wallets are never exposed while disabled). */
+export interface WalletPublic {
+  walletId: string;
+  mode: WalletMode.DEMO;
+  currency: string;
+  availableMinor: MinorUnits;
+  heldMinor: MinorUnits;
+  /** Soft label for UI — always virtual while real money is off. */
+  creditKind: "VIRTUAL_DEMO";
+  realMoneyEnabled: false;
+}
+
+export interface DemoTopUpRequest {
+  /** Integer minor units to credit. Defaults to DEMO_VIRTUAL_CREDITS_MINOR. */
+  amountMinor?: number;
+  idempotencyKey: string;
+}
+
+/** Authenticated WS client → server messages (Phase 8). */
+export type WsClientMessage =
+  | { type: "ping"; clientTime?: string }
+  | { type: "restore" };
+
+/** Server → client WS envelopes. */
+export type WsServerMessage =
+  | { type: "pong"; serverTime: string }
+  | { type: "error"; error: string; message: string }
+  | { type: "hello"; userId: string; isDemoAccount: boolean; serverTime: string }
+  | RoundSnapshotMessage
+  | MultiplierTickMessage
+  | RoundLifecycleMessage
+  | { type: "bet_update"; bet: BetPublic; wallet: WalletPublic; serverTime: string };
+
+/**
+ * Reconnect restore payload: current round + live multiplier + caller's open DEMO bets + wallet.
+ * Animation never decides money — multiplierBp is derived from server round clock.
+ */
+export interface RoundSnapshotMessage {
+  type: "round_snapshot";
+  round: RoundPublic | null;
+  /** Present when status is RUNNING; computed server-side from startedAt. */
+  multiplierBp: number | null;
+  elapsedMs: number | null;
+  openBets: BetPublic[];
+  wallet: WalletPublic | null;
+  serverTime: string;
+  realMoneyEnabled: false;
 }

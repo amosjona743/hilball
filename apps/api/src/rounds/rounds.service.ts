@@ -57,30 +57,8 @@ export class RoundsService {
       maxMultiplierBp: MATH_CONFIG_V1.maxMultiplierBp,
       growthPerSecond: MATH_CONFIG_V1.growthPerSecond,
       realMoneyEnabled: false as const,
+      demoPlayEnabled: true as const,
+      wsSyncPath: "/rounds/sync",
     };
-  }
-
-  /** Place-bet stub — Phase 6 wires wallet holds. */
-  placeBetStub() {
-    throw new HttpException(
-      {
-        error: "betting_not_enabled",
-        message: "Bet placement ships with wallet settlement (later phase). Real-money remains disabled.",
-        realMoneyEnabled: false,
-      },
-      HttpStatus.NOT_IMPLEMENTED,
-    );
-  }
-
-  /** Cash-out stub — Phase 6/8. */
-  cashOutStub() {
-    throw new HttpException(
-      {
-        error: "cashout_not_enabled",
-        message: "Cash-out ships with live bet handling (later phase). Real-money remains disabled.",
-        realMoneyEnabled: false,
-      },
-      HttpStatus.NOT_IMPLEMENTED,
-    );
   }
 }

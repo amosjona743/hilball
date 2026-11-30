@@ -2,7 +2,7 @@ import type { MultiplierTickMessage, RoundLifecycleMessage } from "@hilball/shar
 
 /**
  * Multiplier tick / lifecycle broadcast interface.
- * Phase 8 wires a real WS gateway; Redis pub/sub is the Phase 3 stub channel.
+ * Phase 8: API WS gateway subscribes to Redis `hilball:rounds` (see ROUNDS_REDIS_CHANNEL).
  */
 export interface RoundBroadcast {
   publishTick(message: MultiplierTickMessage): Promise<void>;
