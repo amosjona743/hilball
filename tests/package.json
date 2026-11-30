@@ -1,0 +1,24 @@
+{
+  "name": "@hilball/test-suites",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cross-package unit, integration, and security suites for HILBALL (Phases 13–15).",
+  "type": "module",
+  "scripts": {
+    "test": "node --import tsx --test unit/**/*.test.ts integration/**/*.test.ts security/**/*.test.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@hilball/configuration": "workspace:*",
+    "@hilball/game-math": "workspace:*",
+    "@hilball/security": "workspace:*",
+    "@hilball/shared-types": "workspace:*",
+    "@hilball/validation": "workspace:*",
+    "@hilball/wallet-ledger": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.7",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3"
+  }
+}
