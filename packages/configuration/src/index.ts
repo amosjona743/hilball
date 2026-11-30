@@ -10,6 +10,8 @@ export interface HilballConfig {
   apiPort: number;
   /** Always false until licences / certification / providers. */
   realMoneyEnabled: false;
+  /** Payment rails stay off with real money. */
+  paymentsEnabled: false;
   demoPlayEnabled: boolean;
   /** HS256 secret for short-lived JWT access tokens. */
   jwtAccessSecret: string;
@@ -17,8 +19,14 @@ export interface HilballConfig {
   sessionTtlDays: number;
   /** Public player-web origin for CORS / cookie context. */
   playerWebOrigin: string;
+  /** Admin-web origin for CORS / cookie context. */
+  adminWebOrigin: string;
   /** When true, auth cookies use Secure flag. */
   cookieSecure: boolean;
+  /** Optional bootstrap SUPER_ADMIN email (dev/staging only). */
+  adminBootstrapEmail: string | null;
+  /** Optional bootstrap SUPER_ADMIN password (dev/staging only). */
+  adminBootstrapPassword: string | null;
 }
 
 function requireEnv(env: NodeJS.ProcessEnv, name: string, fallback?: string): string {
@@ -41,6 +49,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): HilballConfig 
     redisUrl: requireEnv(env, "REDIS_URL", "redis://localhost:6379"),
     apiPort: Number(env.API_PORT ?? env.PORT ?? 3001),
     realMoneyEnabled: false,
+    paymentsEnabled: false,
     demoPlayEnabled: (env.DEMO_PLAY_ENABLED ?? "true") === "true",
     jwtAccessSecret: requireEnv(
       env,
@@ -49,6 +58,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): HilballConfig 
     ),
     sessionTtlDays: Number(env.SESSION_TTL_DAYS ?? 14),
     playerWebOrigin: requireEnv(env, "PLAYER_WEB_ORIGIN", "http://localhost:3000"),
+    adminWebOrigin: requireEnv(env, "ADMIN_WEB_ORIGIN", "http://localhost:3002"),
     cookieSecure: (env.COOKIE_SECURE ?? (nodeEnv === "production" ? "true" : "false")) === "true",
+    adminBootstrapEmail: env.ADMIN_BOOTSTRAP_EMAIL?.trim() || null,
+    adminBootstrapPassword: env.ADMIN_BOOTSTRAP_PASSWORD || null,
   };
 }

@@ -1,15 +1,20 @@
 import type { ReactNode } from "react";
+import { AdminAuthProvider } from "../lib/auth";
+import { AdminShell } from "../components/AdminShell";
+import "./globals.css";
 
 export const metadata = {
   title: "HILBALL Admin",
-  description: "HILBALL operations console (scaffold).",
+  description: "HILBALL operations console — RBAC shell. Real-money disabled.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body style={{ margin: 0, background: "#080B10", color: "#F5F5F5", fontFamily: "Georgia, serif" }}>
-        {children}
+      <body>
+        <AdminAuthProvider>
+          <AdminShell>{children}</AdminShell>
+        </AdminAuthProvider>
       </body>
     </html>
   );

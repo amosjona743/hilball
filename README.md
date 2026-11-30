@@ -2,12 +2,13 @@
 
 **One Ball. Endless Momentum.**
 
-Mobile-first real-time multiplayer crash game platform. Phases 1–3 deliver auth, rounds, and crash math; Phase 5–6 adds the mobile play screen and dual betting panels; Phase 7 adds an idempotent demo wallet ledger and settlement worker; Phases 13–15 add expanded tests plus staging/security/readiness documentation. **Not real-money ready.**
+Mobile-first real-time multiplayer crash game platform. Phases 1–3 cover auth, rounds, and crash math; Phase 5–6 adds the mobile play screen and dual betting panels; Phase 7 adds an idempotent demo wallet ledger and settlement worker; Phases 10–12 add player history, admin RBAC, responsible gaming, and a disabled payment abstraction; Phases 13–15 add expanded tests plus staging/security/readiness documentation. **Not real-money ready.**
 
 ## Status
 
 - **Demo play:** enabled (accounts + demo wallets)
 - **Real money:** **disabled** — not production-ready; requires licences, certification, and provider approvals before any real-money path is turned on
+- **Payments:** **disabled** — `@hilball/payments` always uses `DisabledPaymentProvider`
 - Financial amounts use **integer minor units** (no floating-point money)
 - Round outcomes are **server-authoritative**; client animation never decides money
 - Staging/readiness docs exist; external approvals remain outstanding
@@ -16,19 +17,20 @@ Mobile-first real-time multiplayer crash game platform. Phases 1–3 deliver aut
 
 ```
 apps/
-  player-web/          # Next.js player client (auth + /play dual bets)
-  admin-web/           # Next.js admin console (stub)
-  api/                 # NestJS API + Prisma + auth + rounds reads
-  round-engine/        # Round lifecycle state machine
+  player-web/          # Next.js player client (auth, /play dual bets, history, RG)
+  admin-web/           # Next.js admin console (RBAC shell)
+  api/                 # NestJS API + Prisma + auth + rounds + admin + RG
+  round-engine/        # Round lifecycle state machine (honors pause)
   settlement-worker/   # Idempotent demo settlement worker
 packages/
   game-math/           # CSPRNG crash math, RTP, verify helpers
   game-renderer/       # Client render stub
   wallet-ledger/       # Double-entry demo ledger (integer minor units)
+  payments/            # Payment provider abstraction (DISABLED)
   shared-types/        # Shared TS types
   ui/                  # Design token stub (black/gold)
-  validation/          # Auth + stake validators
-  security/            # Password hashing, JWT, tokens
+  validation/          # Auth + stake + RG validators
+  security/            # Password hashing, JWT (player + admin), tokens
   configuration/
 infrastructure/
   docker/              # Compose: Postgres, Redis, API
@@ -81,13 +83,20 @@ Settlement worker (demo ledger; needs migrated Postgres):
 pnpm dev:settlement
 ```
 
-Player web (auth + play UI):
+Player web (auth + play + history + RG UI):
 
 ```bash
 pnpm dev:player
 ```
 
-Open http://localhost:3000 — register / login, then `/play` for the mobile dual-bet screen.
+Admin web (RBAC shell on :3002):
+
+```bash
+pnpm dev:admin
+```
+
+Open http://localhost:3000 — register / login, then `/play` for dual bets, plus history / responsible-gaming.  
+Open http://localhost:3002 — admin login (bootstrap via `ADMIN_BOOTSTRAP_*` in non-prod).
 
 ## Try rounds locally
 
@@ -114,12 +123,16 @@ OpenAPI: http://localhost:3001/docs
 ## API
 
 - `GET /health` — liveness + DB check; reports `realMoneyEnabled: false`
-- `GET /product-gates` — product gates (`realMoneyEnabled` hard-coded `false`)
+- `GET /product-gates` — product gates (`realMoneyEnabled` / `paymentsEnabled` hard-coded `false`)
 - `GET /rounds/current` — live round (public; seed hidden until crash)
 - `GET /rounds/history` — recent results with revealed proofs
 - `GET /rounds/math-config` — RTP / house-edge disclosure snapshot
 - `GET /rounds/:id` — single round
 - `POST /rounds/bets` · `POST /rounds/bets/:id/cashout` — **501 stubs** (player `/play` uses local preview until settlement wires)
+- `GET /history/bets` · `GET /history/ledger` — authenticated player history
+- `GET/PATCH /responsible-gaming*` — limits + cool-off / self-exclusion
+- `GET /payments/status` · `POST /payments/intents` — payment abstraction (**disabled**)
+- `/admin/*` — separate admin auth, rounds pause, DEMO finance read, RG snapshot
 - Auth routes — see Phase 2 docs
 - `GET /docs` — OpenAPI UI
 
@@ -127,7 +140,7 @@ Mathematics draft: [documentation/mathematics-disclosure.md](documentation/mathe
 Phase 3 notes: [documentation/architecture-phase-3-rounds.md](documentation/architecture-phase-3-rounds.md).  
 Phase 5–6 play UI: [documentation/architecture-phase-5-6-player-ui.md](documentation/architecture-phase-5-6-player-ui.md).  
 Phase 7 notes: [documentation/architecture-phase-7-wallet.md](documentation/architecture-phase-7-wallet.md).  
-
+Phase 10–12 notes: [documentation/architecture-phase-10-12-admin-rg.md](documentation/architecture-phase-10-12-admin-rg.md).  
 Phases 13–15: [documentation/phases-13-15-tests-staging-readiness.md](documentation/phases-13-15-tests-staging-readiness.md).
 
 ## Docs — security, staging, readiness

@@ -1,6 +1,7 @@
-// HILBALL core schema — Phase 3 adds round lifecycle statuses + outcome proofs.
+// HILBALL core schema — Phase 10–12 adds admin RBAC, RG / self-exclusion.
 // Financial amounts are stored as integer minor units (e.g. cents).
 // Real-money wallet mode exists in the enum but product gates keep it disabled.
+// Payment rails are abstracted in @hilball/payments and stay DISABLED.
 
 generator client {
   provider = "prisma-client-js"
@@ -60,7 +61,28 @@ enum AuditAction {
   PASSWORD_RESET_COMPLETED
   EMAIL_VERIFICATION_SENT
   EMAIL_VERIFIED
+  ADMIN_LOGIN
+  ADMIN_LOGOUT
+  ROUNDS_PAUSED
+  ROUNDS_RESUMED
+  RG_LIMITS_UPDATED
+  SELF_EXCLUSION_SET
+  PAYMENT_ATTEMPT_BLOCKED
   SYSTEM
+}
+
+enum AdminRole {
+  SUPER_ADMIN
+  OPERATIONS
+  FINANCE_READ
+  COMPLIANCE
+  SUPPORT_READ
+}
+
+enum SelfExclusionStatus {
+  NONE
+  COOL_OFF
+  SELF_EXCLUDED
 }
 
 enum VerificationPurpose {
@@ -88,14 +110,73 @@ model User {
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
-  wallets            Wallet[]
-  bets               Bet[]
-  auditLogs          AuditLog[]
-  sessions           Session[]
-  verificationTokens VerificationToken[]
+  wallets                   Wallet[]
+  bets                      Bet[]
+  auditLogs                 AuditLog[]
+  sessions                  Session[]
+  verificationTokens        VerificationToken[]
+  responsibleGamingSettings ResponsibleGamingSettings?
 
   @@index([isDemoAccount])
   @@map("users")
+}
+
+/// Separate admin identities for admin-web — never shared with player User rows.
+model AdminUser {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  displayName  String?
+  role         AdminRole @default(SUPPORT_READ)
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  sessions AdminSession[]
+
+  @@index([role])
+  @@map("admin_users")
+}
+
+model AdminSession {
+  id               String    @id @default(cuid())
+  adminUserId      String
+  /// SHA-256 hash of the opaque refresh token (never store raw tokens).
+  refreshTokenHash String    @unique
+  userAgent        String?
+  ipAddress        String?
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  adminUser AdminUser @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+
+  @@index([adminUserId])
+  @@index([expiresAt])
+  @@map("admin_sessions")
+}
+
+/// Player responsible-gaming limits and self-exclusion / cool-off state.
+model ResponsibleGamingSettings {
+  id                   String               @id @default(cuid())
+  userId               String               @unique
+  /// Optional daily net-loss ceiling in integer minor units (DEMO path).
+  dailyLossLimitMinor  Int?
+  weeklyLossLimitMinor Int?
+  monthlyLossLimitMinor Int?
+  sessionLimitMinutes  Int?
+  coolOffUntil         DateTime?
+  /// Null when not self-excluded; set far future for long exclusions.
+  selfExcludedUntil    DateTime?
+  selfExclusionStatus  SelfExclusionStatus  @default(NONE)
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([selfExclusionStatus])
+  @@map("responsible_gaming_settings")
 }
 
 model Session {

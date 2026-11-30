@@ -21,12 +21,15 @@ describe("integration — product gate contracts", () => {
       JWT_ACCESS_SECRET: "test-secret-at-least-32-chars-long!!",
     });
     assert.equal(config.realMoneyEnabled, false);
+    assert.equal(config.paymentsEnabled, false);
 
     const gates: ProductGates = {
       realMoneyEnabled: false,
       demoPlayEnabled: config.demoPlayEnabled,
+      paymentsEnabled: false,
     };
     assert.equal(gates.realMoneyEnabled, false);
+    assert.equal(gates.paymentsEnabled, false);
 
     const register = validateRegisterInput({
       email: "demo@example.com",

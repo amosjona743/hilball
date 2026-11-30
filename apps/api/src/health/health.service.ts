@@ -22,6 +22,7 @@ export class HealthService {
       details: {
         database: dbOk ? "up" : "down",
         realMoneyEnabled: false,
+        paymentsEnabled: false,
         demoPlayEnabled: true,
       },
     };

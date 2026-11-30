@@ -65,11 +65,14 @@ export class AuthService {
             heldMinor: 0,
           },
         },
+        responsibleGamingSettings: {
+          create: {},
+        },
         auditLogs: {
           create: {
             action: AuditAction.USER_CREATED,
             entityType: "user",
-            payload: { isDemoAccount: true, realMoneyEnabled: false },
+            payload: { isDemoAccount: true, realMoneyEnabled: false, paymentsEnabled: false },
           },
         },
       },

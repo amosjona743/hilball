@@ -97,6 +97,118 @@ export interface HealthStatus {
 export interface ProductGates {
   realMoneyEnabled: false;
   demoPlayEnabled: boolean;
+  /** Payment rails stay off with real money. */
+  paymentsEnabled: false;
+}
+
+/** Admin RBAC roles for the separate admin-web console. */
+export enum AdminRole {
+  SUPER_ADMIN = "SUPER_ADMIN",
+  OPERATIONS = "OPERATIONS",
+  FINANCE_READ = "FINANCE_READ",
+  COMPLIANCE = "COMPLIANCE",
+  SUPPORT_READ = "SUPPORT_READ",
+}
+
+/** Permissions derived from AdminRole (coarse shell RBAC). */
+export type AdminPermission =
+  | "rounds:read"
+  | "rounds:pause"
+  | "finance:read"
+  | "compliance:read"
+  | "compliance:write"
+  | "admins:manage";
+
+export const ADMIN_ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
+  [AdminRole.SUPER_ADMIN]: [
+    "rounds:read",
+    "rounds:pause",
+    "finance:read",
+    "compliance:read",
+    "compliance:write",
+    "admins:manage",
+  ],
+  [AdminRole.OPERATIONS]: ["rounds:read", "rounds:pause", "compliance:read"],
+  [AdminRole.FINANCE_READ]: ["finance:read", "rounds:read"],
+  [AdminRole.COMPLIANCE]: ["compliance:read", "compliance:write", "rounds:read"],
+  [AdminRole.SUPPORT_READ]: ["rounds:read", "compliance:read"],
+};
+
+export function adminHasPermission(role: AdminRole, permission: AdminPermission): boolean {
+  return ADMIN_ROLE_PERMISSIONS[role].includes(permission);
+}
+
+export enum SelfExclusionStatus {
+  NONE = "NONE",
+  COOL_OFF = "COOL_OFF",
+  SELF_EXCLUDED = "SELF_EXCLUDED",
+}
+
+/** Player-facing responsible gaming settings (integer minor units for money limits). */
+export interface ResponsibleGamingPublic {
+  dailyLossLimitMinor: number | null;
+  weeklyLossLimitMinor: number | null;
+  monthlyLossLimitMinor: number | null;
+  sessionLimitMinutes: number | null;
+  coolOffUntil: string | null;
+  selfExcludedUntil: string | null;
+  selfExclusionStatus: SelfExclusionStatus;
+  /** True when cool-off or self-exclusion currently blocks play. */
+  playBlocked: boolean;
+  updatedAt: string;
+}
+
+/** Authenticated player bet history row. */
+export interface PlayerBetHistoryItem {
+  id: string;
+  roundId: string;
+  panelIndex: number;
+  stakeMinor: number;
+  status: BetStatus;
+  autoCashOutBp: number | null;
+  cashOutMultiplierBp: number | null;
+  payoutMinor: number | null;
+  roundCrashMultiplierBp: number | null;
+  roundStatus: RoundStatus;
+  walletMode: WalletMode;
+  createdAt: string;
+}
+
+/** Authenticated player ledger history row. */
+export interface PlayerLedgerHistoryItem {
+  id: string;
+  type: LedgerEntryType;
+  amountMinor: number;
+  balanceAfterMinor: number;
+  referenceType: string | null;
+  referenceId: string | null;
+  createdAt: string;
+  walletMode: WalletMode;
+  currency: string;
+}
+
+export interface PublicAdminUser {
+  id: string;
+  email: string;
+  displayName: string | null;
+  role: AdminRole;
+  permissions: readonly AdminPermission[];
+  createdAt: string;
+}
+
+export interface AdminAuthSessionResponse {
+  admin: PublicAdminUser;
+  tokens: AuthTokens;
+}
+
+/** GameConfig key for admin pause-rounds control. */
+export const ROUNDS_PAUSED_CONFIG_KEY = "rounds.paused";
+
+export interface RoundsPauseState {
+  paused: boolean;
+  updatedAt: string | null;
+  updatedByAdminId: string | null;
+  reason: string | null;
 }
 
 /** Public player profile returned by auth endpoints. */
