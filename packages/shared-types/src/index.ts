@@ -193,3 +193,78 @@ export interface RoundLifecycleMessage {
   /** Revealed only on/after crashed. */
   serverSeed?: string;
 }
+
+/** Two independent betting panels under one live round (Phase 5–6). */
+export const BET_PANEL_COUNT = 2 as const;
+export type BetPanelIndex = 0 | 1;
+
+export function isBetPanelIndex(value: unknown): value is BetPanelIndex {
+  return value === 0 || value === 1;
+}
+
+export enum BetPanelMode {
+  MANUAL = "MANUAL",
+  AUTO = "AUTO",
+}
+
+/** Client / API place-bet payload (wallet hold lands with settlement phases). */
+export interface PlaceBetRequest {
+  roundId: string;
+  panelIndex: BetPanelIndex;
+  stakeMinor: number;
+  /** Optional auto cash-out multiplier in hundredths (e.g. 200 = 2.00x). */
+  autoCashOutBp?: number | null;
+  /** Client idempotency key for retries. */
+  idempotencyKey?: string;
+}
+
+export interface CashOutRequest {
+  betId: string;
+  /** Optional client-observed multiplier; server remains authoritative. */
+  observedMultiplierBp?: number;
+}
+
+/** Public bet DTO once placement is enabled. */
+export interface BetPublic {
+  id: string;
+  roundId: string;
+  panelIndex: BetPanelIndex;
+  stakeMinor: number;
+  status: BetStatus;
+  autoCashOutBp: number | null;
+  createdAt: string;
+  cashOut?: {
+    multiplierBp: number;
+    payoutMinor: number;
+    createdAt: string;
+  } | null;
+}
+
+/**
+ * Local / stub lifecycle for a single panel before wallet settlement ships.
+ * Server outcomes remain authoritative once bets are enabled.
+ */
+export enum PanelBetPhase {
+  IDLE = "IDLE",
+  PENDING = "PENDING",
+  OPEN = "OPEN",
+  CASHING_OUT = "CASHING_OUT",
+  CASHED_OUT = "CASHED_OUT",
+  LOST = "LOST",
+  REJECTED = "REJECTED",
+}
+
+export interface PanelBetView {
+  panelIndex: BetPanelIndex;
+  mode: BetPanelMode;
+  phase: PanelBetPhase;
+  stakeMinor: number;
+  autoCashOutBp: number | null;
+  betId: string | null;
+  /** Cash-out multiplier when cashed out (hundredths). */
+  cashOutMultiplierBp: number | null;
+  payoutMinor: number | null;
+  /** True when the UI is previewing against HTTP 501 stubs. */
+  stubPreview: boolean;
+  lastError: string | null;
+}

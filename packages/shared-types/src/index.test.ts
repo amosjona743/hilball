@@ -1,6 +1,14 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { LIVE_ROUND_STATUSES, RoundStatus, toMinorUnits, WalletMode } from "./index.js";
+import {
+  BET_PANEL_COUNT,
+  isBetPanelIndex,
+  LIVE_ROUND_STATUSES,
+  PanelBetPhase,
+  RoundStatus,
+  toMinorUnits,
+  WalletMode,
+} from "./index.js";
 
 describe("toMinorUnits", () => {
   it("accepts integers", () => {
@@ -33,5 +41,15 @@ describe("RoundStatus", () => {
     assert.equal(RoundStatus.SETTLEMENT, "SETTLEMENT");
     assert.equal(RoundStatus.RESULTS, "RESULTS");
     assert.ok(LIVE_ROUND_STATUSES.includes(RoundStatus.RUNNING));
+  });
+});
+
+describe("dual bet panels", () => {
+  it("exposes two panel indexes", () => {
+    assert.equal(BET_PANEL_COUNT, 2);
+    assert.equal(isBetPanelIndex(0), true);
+    assert.equal(isBetPanelIndex(1), true);
+    assert.equal(isBetPanelIndex(2), false);
+    assert.equal(PanelBetPhase.IDLE, "IDLE");
   });
 });

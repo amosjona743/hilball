@@ -210,3 +210,95 @@ export function validateEmailVerifyConfirmInput(
   }
   return { ok: true, value: { token } };
 }
+
+/** Default demo stake bounds (integer minor units). */
+export const DEMO_STAKE_MIN_MINOR = 100; // 1.00
+export const DEMO_STAKE_MAX_MINOR = 1_000_000; // 10_000.00
+export const DEMO_STAKE_DEFAULT_MINOR = 1_000; // 10.00
+
+export interface PlaceBetInput {
+  roundId: string;
+  panelIndex: 0 | 1;
+  stakeMinor: number;
+  autoCashOutBp?: number | null;
+  idempotencyKey?: string;
+}
+
+export function validateAutoCashOutBp(value: unknown): number | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  if (typeof value !== "number" || !Number.isInteger(value)) return undefined;
+  // 100 = 1.00x minimum; hard cap matches math-v1 display range.
+  if (value < 100 || value > 1_000_000) return undefined;
+  return value;
+}
+
+export function validatePlaceBetInput(
+  input: unknown,
+  opts?: { minMinor?: number; maxMinor?: number },
+): ValidationResult<PlaceBetInput> {
+  if (!input || typeof input !== "object") {
+    return { ok: false, errors: ["body must be an object"] };
+  }
+  const body = input as Record<string, unknown>;
+  const errors: string[] = [];
+  const minMinor = opts?.minMinor ?? DEMO_STAKE_MIN_MINOR;
+  const maxMinor = opts?.maxMinor ?? DEMO_STAKE_MAX_MINOR;
+
+  if (typeof body.roundId !== "string" || body.roundId.trim().length === 0) {
+    errors.push("roundId is required");
+  }
+
+  if (body.panelIndex !== 0 && body.panelIndex !== 1) {
+    errors.push("panelIndex must be 0 or 1");
+  }
+
+  if (!isPositiveInteger(body.stakeMinor)) {
+    errors.push("stakeMinor must be a positive integer (minor units)");
+  } else {
+    try {
+      assertStakeMinor(body.stakeMinor as number, minMinor, maxMinor);
+    } catch (err) {
+      errors.push(err instanceof Error ? err.message : "stakeMinor out of range");
+    }
+  }
+
+  let autoCashOutBp: number | null | undefined;
+  if (body.autoCashOutBp !== undefined) {
+    const parsed = validateAutoCashOutBp(body.autoCashOutBp);
+    if (parsed === undefined && body.autoCashOutBp !== undefined) {
+      errors.push("autoCashOutBp must be an integer between 100 and 1000000 when set");
+    } else {
+      autoCashOutBp = parsed ?? null;
+    }
+  }
+
+  let idempotencyKey: string | undefined;
+  if (body.idempotencyKey !== undefined && body.idempotencyKey !== null) {
+    if (typeof body.idempotencyKey !== "string" || body.idempotencyKey.length < 8) {
+      errors.push("idempotencyKey must be a string of at least 8 characters when provided");
+    } else {
+      idempotencyKey = body.idempotencyKey;
+    }
+  }
+
+  if (
+    errors.length > 0 ||
+    typeof body.roundId !== "string" ||
+    (body.panelIndex !== 0 && body.panelIndex !== 1) ||
+    !isPositiveInteger(body.stakeMinor)
+  ) {
+    return { ok: false, errors };
+  }
+
+  return {
+    ok: true,
+    value: {
+      roundId: body.roundId.trim(),
+      panelIndex: body.panelIndex,
+      stakeMinor: body.stakeMinor,
+      autoCashOutBp: autoCashOutBp ?? null,
+      idempotencyKey,
+    },
+  };
+}

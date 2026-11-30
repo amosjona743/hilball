@@ -31,6 +31,12 @@ export default function RegisterPage() {
       });
       if (typeof window !== "undefined") {
         window.sessionStorage.setItem("hilball_access", result.tokens.accessToken);
+        window.sessionStorage.setItem(
+          "hilball_display_name",
+          result.user.displayName ?? result.user.email,
+        );
+        window.location.assign("/play");
+        return;
       }
       setOk(`Welcome, ${result.user.displayName ?? result.user.email}. Check API logs for the email verification stub.`);
     } catch (err) {

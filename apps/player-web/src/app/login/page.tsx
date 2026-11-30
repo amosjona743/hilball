@@ -21,6 +21,12 @@ export default function LoginPage() {
       const result = await apiPost<AuthResponse>("/auth/login", { email, password });
       if (typeof window !== "undefined") {
         window.sessionStorage.setItem("hilball_access", result.tokens.accessToken);
+        window.sessionStorage.setItem(
+          "hilball_display_name",
+          result.user.displayName || result.user.email,
+        );
+        window.location.assign("/play");
+        return;
       }
       setOk(`Signed in as ${result.user.email}`);
     } catch (err) {

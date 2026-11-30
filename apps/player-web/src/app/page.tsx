@@ -40,13 +40,28 @@ export default function HomePage() {
         </p>
         <div style={{ display: "flex", gap: "0.75rem", justifyContent: "center", flexWrap: "wrap" }}>
           <Link
-            href="/register"
+            href="/play"
             style={{
               padding: "0.85rem 1.25rem",
               borderRadius: 8,
               border: "1px solid var(--hb-gold)",
               background: "linear-gradient(180deg, #e0c15a 0%, var(--hb-gold) 100%)",
               color: "#120e05",
+              fontFamily: "var(--hb-font-display)",
+              fontWeight: 700,
+              letterSpacing: "0.04em",
+            }}
+          >
+            Play demo
+          </Link>
+          <Link
+            href="/register"
+            style={{
+              padding: "0.85rem 1.25rem",
+              borderRadius: 8,
+              border: "1px solid var(--hb-border)",
+              background: "transparent",
+              color: tokens.color.gold,
               fontFamily: "var(--hb-font-display)",
               fontWeight: 700,
               letterSpacing: "0.04em",

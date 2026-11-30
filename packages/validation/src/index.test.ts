@@ -10,6 +10,7 @@ import {
   validatePassword,
   validatePasswordResetConfirmInput,
   validatePasswordResetRequestInput,
+  validatePlaceBetInput,
   validateRegisterInput,
 } from "./index";
 
@@ -89,5 +90,32 @@ describe("stake and currency helpers", () => {
     assert.doesNotThrow(() => assertCurrencyCode("USD"));
     assert.throws(() => assertCurrencyCode("usd"));
     assert.throws(() => assertCurrencyCode("US"));
+  });
+});
+
+describe("place bet validation", () => {
+  it("accepts a dual-panel stake payload", () => {
+    const result = validatePlaceBetInput({
+      roundId: "rnd_1",
+      panelIndex: 1,
+      stakeMinor: 2500,
+      autoCashOutBp: 200,
+      idempotencyKey: "idem-key-01",
+    });
+    assert.equal(result.ok, true);
+    if (result.ok) {
+      assert.equal(result.value.panelIndex, 1);
+      assert.equal(result.value.stakeMinor, 2500);
+      assert.equal(result.value.autoCashOutBp, 200);
+    }
+  });
+
+  it("rejects invalid panel and stake", () => {
+    const result = validatePlaceBetInput({
+      roundId: "rnd_1",
+      panelIndex: 3,
+      stakeMinor: 1.5,
+    });
+    assert.equal(result.ok, false);
   });
 });
