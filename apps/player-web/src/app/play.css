@@ -189,6 +189,18 @@
   height: 220px;
 }
 
+.hb-arena__mount > div,
+.hb-arena__mount canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.hb-arena__mount--loading {
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 35%, rgba(212, 175, 55, 0.14), transparent 60%),
+    #070a10;
+}
+
 .hb-play__bets {
   display: grid;
   grid-template-columns: 1fr 1fr;
