@@ -84,6 +84,36 @@ export default function HomePage() {
           >
             Sign in
           </Link>
+          <Link
+            href="/history"
+            style={{
+              padding: "0.85rem 1.25rem",
+              borderRadius: 8,
+              border: "1px solid var(--hb-border)",
+              background: "transparent",
+              color: tokens.color.gold,
+              fontFamily: "var(--hb-font-display)",
+              fontWeight: 700,
+              letterSpacing: "0.04em",
+            }}
+          >
+            History
+          </Link>
+          <Link
+            href="/responsible-gaming"
+            style={{
+              padding: "0.85rem 1.25rem",
+              borderRadius: 8,
+              border: "1px solid var(--hb-border)",
+              background: "transparent",
+              color: tokens.color.gold,
+              fontFamily: "var(--hb-font-display)",
+              fontWeight: 700,
+              letterSpacing: "0.04em",
+            }}
+          >
+            Responsible gaming
+          </Link>
         </div>
       </div>
     </main>

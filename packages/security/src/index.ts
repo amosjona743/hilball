@@ -65,6 +65,25 @@ export interface AccessTokenPayload {
   email: string;
   sid: string;
   isDemoAccount: boolean;
+  /** Player tokens omit kind or set "player". Admin tokens must be "admin". */
+  kind?: "player" | "admin";
+  iat: number;
+  exp: number;
+}
+
+export type AdminRoleClaim =
+  | "SUPER_ADMIN"
+  | "OPERATIONS"
+  | "FINANCE_READ"
+  | "COMPLIANCE"
+  | "SUPPORT_READ";
+
+export interface AdminAccessTokenPayload {
+  sub: string;
+  email: string;
+  sid: string;
+  kind: "admin";
+  role: AdminRoleClaim;
   iat: number;
   exp: number;
 }
@@ -105,6 +124,54 @@ export function verifyAccessToken(token: string, secret: string): AccessTokenPay
       return null;
     }
     if (typeof parsed.sub !== "string" || typeof parsed.sid !== "string") return null;
+    // Reject admin tokens on the player verifier.
+    if (parsed.kind === "admin") return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function createAdminAccessToken(
+  claims: Omit<AdminAccessTokenPayload, "iat" | "exp" | "kind">,
+  secret: string,
+  ttlSeconds = ACCESS_TOKEN_TTL_SECONDS,
+): { token: string; expiresAt: Date } {
+  const iat = Math.floor(Date.now() / 1000);
+  const exp = iat + ttlSeconds;
+  const header = base64urlJson({ alg: "HS256", typ: "JWT" });
+  const payload = base64urlJson({
+    ...claims,
+    kind: "admin",
+    iat,
+    exp,
+  } satisfies AdminAccessTokenPayload);
+  const data = `${header}.${payload}`;
+  const token = `${data}.${signHs256(data, secret)}`;
+  return { token, expiresAt: new Date(exp * 1000) };
+}
+
+export function verifyAdminAccessToken(
+  token: string,
+  secret: string,
+): AdminAccessTokenPayload | null {
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  const [header, payload, signature] = parts;
+  if (!header || !payload || !signature) return null;
+  const data = `${header}.${payload}`;
+  const expected = signHs256(data, secret);
+  if (!constantTimeEqual(signature, expected)) return null;
+  try {
+    const parsed = JSON.parse(
+      Buffer.from(payload, "base64url").toString("utf8"),
+    ) as AdminAccessTokenPayload;
+    if (typeof parsed.exp !== "number" || parsed.exp < Math.floor(Date.now() / 1000)) {
+      return null;
+    }
+    if (parsed.kind !== "admin") return null;
+    if (typeof parsed.sub !== "string" || typeof parsed.sid !== "string") return null;
+    if (typeof parsed.role !== "string") return null;
     return parsed;
   } catch {
     return null;

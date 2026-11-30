@@ -1,11 +1,13 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  AdminRole,
   BET_PANEL_COUNT,
   isBetPanelIndex,
   LIVE_ROUND_STATUSES,
   PanelBetPhase,
   RoundStatus,
+  adminHasPermission,
   toMinorUnits,
   WalletMode,
 } from "./index.js";
@@ -29,8 +31,13 @@ describe("WalletMode", () => {
 
 describe("ProductGates type contract", () => {
   it("types realMoneyEnabled as literal false", () => {
-    const gates = { realMoneyEnabled: false as const, demoPlayEnabled: true };
+    const gates = {
+      realMoneyEnabled: false as const,
+      demoPlayEnabled: true,
+      paymentsEnabled: false as const,
+    };
     assert.equal(gates.realMoneyEnabled, false);
+    assert.equal(gates.paymentsEnabled, false);
   });
 });
 
@@ -51,5 +58,13 @@ describe("dual bet panels", () => {
     assert.equal(isBetPanelIndex(1), true);
     assert.equal(isBetPanelIndex(2), false);
     assert.equal(PanelBetPhase.IDLE, "IDLE");
+  });
+});
+
+describe("AdminRole permissions", () => {
+  it("exposes RBAC helpers for the admin shell", () => {
+    assert.equal(AdminRole.SUPER_ADMIN, "SUPER_ADMIN");
+    assert.equal(adminHasPermission(AdminRole.SUPPORT_READ, "rounds:read"), true);
+    assert.equal(adminHasPermission(AdminRole.SUPPORT_READ, "rounds:pause"), false);
   });
 });

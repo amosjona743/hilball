@@ -24,6 +24,13 @@ export interface RoundEngineOptions {
   now?: () => Date;
   /** Stop after this many rounds (tests). Omit for infinite loop. */
   maxRounds?: number;
+  /**
+   * When true, the engine waits before opening the next round (admin pause).
+   * In-flight rounds still complete.
+   */
+  isPaused?: () => Promise<boolean>;
+  /** How often to re-check pause while waiting (default 2s). */
+  pausePollMs?: number;
 }
 
 function createRoundId(now: Date): string {
@@ -51,6 +58,8 @@ export class RoundEngine {
   private readonly sleep: (ms: number) => Promise<void>;
   private readonly now: () => Date;
   private readonly maxRounds?: number;
+  private readonly isPaused?: () => Promise<boolean>;
+  private readonly pausePollMs: number;
   private stopped = false;
 
   constructor(options: RoundEngineOptions) {
@@ -61,6 +70,8 @@ export class RoundEngine {
     this.sleep = options.sleep ?? defaultSleep;
     this.now = options.now ?? (() => new Date());
     this.maxRounds = options.maxRounds;
+    this.isPaused = options.isPaused;
+    this.pausePollMs = options.pausePollMs ?? 2000;
     assertTimingConfig(this.timing);
   }
 
@@ -71,11 +82,20 @@ export class RoundEngine {
   async run(): Promise<void> {
     let completed = 0;
     while (!this.stopped) {
+      await this.waitWhilePaused();
+      if (this.stopped) break;
       await this.runOneRound();
       completed += 1;
       if (this.maxRounds !== undefined && completed >= this.maxRounds) {
         break;
       }
+    }
+  }
+
+  private async waitWhilePaused(): Promise<void> {
+    if (!this.isPaused) return;
+    while (!this.stopped && (await this.isPaused())) {
+      await this.sleep(this.pausePollMs);
     }
   }
 

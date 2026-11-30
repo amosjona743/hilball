@@ -11,6 +11,7 @@ export class ProductGatesController {
     return {
       realMoneyEnabled: false,
       demoPlayEnabled: true,
+      paymentsEnabled: false,
     };
   }
 }

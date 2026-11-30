@@ -69,4 +69,30 @@ describe("RoundEngine state machine", () => {
     assert.notEqual(a, b);
     assert.equal(store.rounds.size, 2);
   });
+
+  it("waits while paused before opening the next round", async () => {
+    const store = new InMemoryRoundStore();
+    const broadcast = new InMemoryRoundBroadcast();
+    let pausedChecks = 0;
+    let paused = true;
+    const engine = new RoundEngine({
+      store,
+      broadcast,
+      timing: TEST_TIMING,
+      maxRounds: 1,
+      pausePollMs: 1,
+      sleep: async () => {
+        // Unpause after the engine has polled pause at least once.
+        if (pausedChecks >= 1) paused = false;
+      },
+      isPaused: async () => {
+        pausedChecks += 1;
+        return paused;
+      },
+    });
+
+    await engine.run();
+    assert.ok(pausedChecks >= 2);
+    assert.equal(store.rounds.size, 1);
+  });
 });

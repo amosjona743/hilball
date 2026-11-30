@@ -1,8 +1,8 @@
 {
   "name": "@hilball/api",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
-  "description": "HILBALL NestJS API — health, auth, rounds, Prisma.",
+  "description": "HILBALL NestJS API — health, auth, rounds, history, admin RBAC, RG, payments gate.",
   "scripts": {
     "build": "nest build",
     "dev": "nest start --watch",
@@ -19,6 +19,7 @@
   "dependencies": {
     "@hilball/configuration": "workspace:*",
     "@hilball/game-math": "workspace:*",
+    "@hilball/payments": "workspace:*",
     "@hilball/security": "workspace:*",
     "@hilball/shared-types": "workspace:*",
     "@hilball/validation": "workspace:*",

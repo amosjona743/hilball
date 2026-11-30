@@ -302,3 +302,151 @@ export function validatePlaceBetInput(
     },
   };
 }
+
+export interface AdminLoginInput {
+  email: string;
+  password: string;
+}
+
+export function validateAdminLoginInput(input: unknown): ValidationResult<AdminLoginInput> {
+  return validateLoginInput(input);
+}
+
+export interface ResponsibleGamingLimitsInput {
+  dailyLossLimitMinor?: number | null;
+  weeklyLossLimitMinor?: number | null;
+  monthlyLossLimitMinor?: number | null;
+  sessionLimitMinutes?: number | null;
+}
+
+export interface SelfExclusionInput {
+  /** cool_off | self_exclude | clear (clear only allowed when status is NONE/COOL_OFF expired — service enforces). */
+  action: "cool_off" | "self_exclude" | "clear_cool_off";
+  /** Duration in hours for cool_off (1–72) or days for self_exclude (1–3650). */
+  durationValue?: number;
+}
+
+function optionalNonNegativeMinor(
+  value: unknown,
+  field: string,
+  errors: string[],
+): number | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  if (!isNonNegativeInteger(value)) {
+    errors.push(`${field} must be a non-negative integer minor units or null`);
+    return undefined;
+  }
+  return value;
+}
+
+export function validateResponsibleGamingLimitsInput(
+  input: unknown,
+): ValidationResult<ResponsibleGamingLimitsInput> {
+  if (!input || typeof input !== "object") {
+    return { ok: false, errors: ["body must be an object"] };
+  }
+  const body = input as Record<string, unknown>;
+  const errors: string[] = [];
+
+  const dailyLossLimitMinor = optionalNonNegativeMinor(
+    body.dailyLossLimitMinor,
+    "dailyLossLimitMinor",
+    errors,
+  );
+  const weeklyLossLimitMinor = optionalNonNegativeMinor(
+    body.weeklyLossLimitMinor,
+    "weeklyLossLimitMinor",
+    errors,
+  );
+  const monthlyLossLimitMinor = optionalNonNegativeMinor(
+    body.monthlyLossLimitMinor,
+    "monthlyLossLimitMinor",
+    errors,
+  );
+
+  let sessionLimitMinutes: number | null | undefined;
+  if (body.sessionLimitMinutes === undefined) {
+    sessionLimitMinutes = undefined;
+  } else if (body.sessionLimitMinutes === null) {
+    sessionLimitMinutes = null;
+  } else if (
+    typeof body.sessionLimitMinutes !== "number" ||
+    !Number.isInteger(body.sessionLimitMinutes) ||
+    body.sessionLimitMinutes < 1 ||
+    body.sessionLimitMinutes > 24 * 60
+  ) {
+    errors.push("sessionLimitMinutes must be an integer 1–1440 or null");
+  } else {
+    sessionLimitMinutes = body.sessionLimitMinutes;
+  }
+
+  if (errors.length > 0) return { ok: false, errors };
+
+  return {
+    ok: true,
+    value: {
+      dailyLossLimitMinor,
+      weeklyLossLimitMinor,
+      monthlyLossLimitMinor,
+      sessionLimitMinutes,
+    },
+  };
+}
+
+export function validateSelfExclusionInput(input: unknown): ValidationResult<SelfExclusionInput> {
+  if (!input || typeof input !== "object") {
+    return { ok: false, errors: ["body must be an object"] };
+  }
+  const body = input as Record<string, unknown>;
+  const action = body.action;
+  if (action !== "cool_off" && action !== "self_exclude" && action !== "clear_cool_off") {
+    return {
+      ok: false,
+      errors: ["action must be cool_off, self_exclude, or clear_cool_off"],
+    };
+  }
+
+  if (action === "clear_cool_off") {
+    return { ok: true, value: { action } };
+  }
+
+  const durationValue = body.durationValue;
+  if (typeof durationValue !== "number" || !Number.isInteger(durationValue)) {
+    return { ok: false, errors: ["durationValue must be a positive integer"] };
+  }
+  if (action === "cool_off" && (durationValue < 1 || durationValue > 72)) {
+    return { ok: false, errors: ["cool_off durationValue must be 1–72 hours"] };
+  }
+  if (action === "self_exclude" && (durationValue < 1 || durationValue > 3650)) {
+    return { ok: false, errors: ["self_exclude durationValue must be 1–3650 days"] };
+  }
+
+  return { ok: true, value: { action, durationValue } };
+}
+
+export interface RoundsPauseInput {
+  paused: boolean;
+  reason?: string;
+}
+
+export function validateRoundsPauseInput(input: unknown): ValidationResult<RoundsPauseInput> {
+  if (!input || typeof input !== "object") {
+    return { ok: false, errors: ["body must be an object"] };
+  }
+  const body = input as Record<string, unknown>;
+  if (typeof body.paused !== "boolean") {
+    return { ok: false, errors: ["paused must be a boolean"] };
+  }
+  let reason: string | undefined;
+  if (body.reason !== undefined && body.reason !== null) {
+    if (typeof body.reason !== "string" || body.reason.trim().length === 0) {
+      return { ok: false, errors: ["reason must be a non-empty string when provided"] };
+    }
+    if (body.reason.trim().length > 280) {
+      return { ok: false, errors: ["reason must be at most 280 characters"] };
+    }
+    reason = body.reason.trim();
+  }
+  return { ok: true, value: { paused: body.paused, reason } };
+}

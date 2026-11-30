@@ -12,6 +12,9 @@ import {
   validatePasswordResetRequestInput,
   validatePlaceBetInput,
   validateRegisterInput,
+  validateResponsibleGamingLimitsInput,
+  validateRoundsPauseInput,
+  validateSelfExclusionInput,
 } from "./index";
 
 describe("auth validation", () => {
@@ -117,5 +120,27 @@ describe("place bet validation", () => {
       stakeMinor: 1.5,
     });
     assert.equal(result.ok, false);
+  });
+});
+
+describe("RG + admin validation", () => {
+  it("accepts responsible-gaming limits in minor units", () => {
+    const result = validateResponsibleGamingLimitsInput({
+      dailyLossLimitMinor: 5000,
+      sessionLimitMinutes: 90,
+      weeklyLossLimitMinor: null,
+    });
+    assert.equal(result.ok, true);
+  });
+
+  it("validates self-exclusion actions", () => {
+    assert.equal(validateSelfExclusionInput({ action: "cool_off", durationValue: 24 }).ok, true);
+    assert.equal(validateSelfExclusionInput({ action: "cool_off", durationValue: 100 }).ok, false);
+    assert.equal(validateSelfExclusionInput({ action: "self_exclude", durationValue: 30 }).ok, true);
+  });
+
+  it("validates rounds pause payloads", () => {
+    assert.equal(validateRoundsPauseInput({ paused: true, reason: "maintenance" }).ok, true);
+    assert.equal(validateRoundsPauseInput({ paused: "yes" }).ok, false);
   });
 });
