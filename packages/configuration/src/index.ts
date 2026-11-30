@@ -21,8 +21,8 @@ export interface HilballConfig {
   cookieSecure: boolean;
 }
 
-function requireEnv(name: string, fallback?: string): string {
-  const value = process.env[name] ?? fallback;
+function requireEnv(env: NodeJS.ProcessEnv, name: string, fallback?: string): string {
+  const value = env[name] ?? fallback;
   if (!value) {
     throw new Error(`Missing required environment variable: ${name}`);
   }
@@ -33,17 +33,22 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): HilballConfig 
   const nodeEnv = (env.NODE_ENV ?? "development") as HilballConfig["nodeEnv"];
   return {
     nodeEnv,
-    databaseUrl: requireEnv("DATABASE_URL", "postgresql://hilball:hilball@localhost:5432/hilball"),
-    redisUrl: requireEnv("REDIS_URL", "redis://localhost:6379"),
+    databaseUrl: requireEnv(
+      env,
+      "DATABASE_URL",
+      "postgresql://hilball:hilball@localhost:5432/hilball",
+    ),
+    redisUrl: requireEnv(env, "REDIS_URL", "redis://localhost:6379"),
     apiPort: Number(env.API_PORT ?? env.PORT ?? 3001),
     realMoneyEnabled: false,
     demoPlayEnabled: (env.DEMO_PLAY_ENABLED ?? "true") === "true",
     jwtAccessSecret: requireEnv(
+      env,
       "JWT_ACCESS_SECRET",
       nodeEnv === "production" ? undefined : "dev-only-jwt-access-secret-change-me",
     ),
     sessionTtlDays: Number(env.SESSION_TTL_DAYS ?? 14),
-    playerWebOrigin: requireEnv("PLAYER_WEB_ORIGIN", "http://localhost:3000"),
+    playerWebOrigin: requireEnv(env, "PLAYER_WEB_ORIGIN", "http://localhost:3000"),
     cookieSecure: (env.COOKIE_SECURE ?? (nodeEnv === "production" ? "true" : "false")) === "true",
   };
 }

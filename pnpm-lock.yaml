@@ -193,6 +193,9 @@ importers:
       '@types/node':
         specifier: ^22.10.7
         version: 22.20.7
+      tsx:
+        specifier: ^4.19.2
+        version: 4.23.15
       typescript:
         specifier: ^5.7.3
         version: 5.9.3
@@ -273,6 +276,37 @@ importers:
       '@hilball/shared-types':
         specifier: workspace:*
         version: link:../shared-types
+    devDependencies:
+      '@types/node':
+        specifier: ^22.10.7
+        version: 22.20.7
+      tsx:
+        specifier: ^4.19.2
+        version: 4.23.15
+      typescript:
+        specifier: ^5.7.3
+        version: 5.9.3
+
+  tests:
+    dependencies:
+      '@hilball/configuration':
+        specifier: workspace:*
+        version: link:../packages/configuration
+      '@hilball/game-math':
+        specifier: workspace:*
+        version: link:../packages/game-math
+      '@hilball/security':
+        specifier: workspace:*
+        version: link:../packages/security
+      '@hilball/shared-types':
+        specifier: workspace:*
+        version: link:../packages/shared-types
+      '@hilball/validation':
+        specifier: workspace:*
+        version: link:../packages/validation
+      '@hilball/wallet-ledger':
+        specifier: workspace:*
+        version: link:../packages/wallet-ledger
     devDependencies:
       '@types/node':
         specifier: ^22.10.7

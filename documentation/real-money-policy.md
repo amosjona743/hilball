@@ -20,4 +20,10 @@ Documented completion is required for:
 - Payment / wallet provider approvals
 - Separate production wallet isolation reviews
 
-Until then, only DEMO play paths may be exercised.
+Track details in:
+
+- [outstanding-external-approvals.md](./outstanding-external-approvals.md)
+- [production-readiness-checklist.md](./production-readiness-checklist.md) (section B)
+- [security-notes.md](./security-notes.md)
+
+Until then, only DEMO play paths may be exercised. **This repository does not claim real-money readiness.**

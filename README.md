@@ -2,7 +2,7 @@
 
 **One Ball. Endless Momentum.**
 
-Mobile-first real-time multiplayer crash game platform. Phase 3 adds server-authoritative round lifecycle and auditable crash mathematics on top of Phase 1–2 auth + monorepo foundations.
+Mobile-first real-time multiplayer crash game platform. Phases 1–3 deliver auth, rounds, and crash math; Phases 13–15 add expanded tests plus staging/security/readiness documentation. **Not real-money ready.**
 
 ## Status
 
@@ -10,6 +10,7 @@ Mobile-first real-time multiplayer crash game platform. Phase 3 adds server-auth
 - **Real money:** **disabled** — not production-ready; requires licences, certification, and provider approvals before any real-money path is turned on
 - Financial amounts use **integer minor units** (no floating-point money)
 - Round outcomes are **server-authoritative**; client animation never decides money
+- Staging/readiness docs exist; external approvals remain outstanding
 
 ## Monorepo layout
 
@@ -31,6 +32,9 @@ packages/
   configuration/
 infrastructure/
   docker/              # Compose: Postgres, Redis, API
+  deployment/          # Staging deploy + runbook
+  monitoring/          # Observability placeholder
+tests/                 # Cross-package unit / integration / security suites
 ```
 
 ## Prerequisites
@@ -96,7 +100,7 @@ OpenAPI: http://localhost:3001/docs
 | Script | Purpose |
 |--------|---------|
 | `pnpm typecheck` | Typecheck all packages/apps |
-| `pnpm test` | Run package/app unit tests |
+| `pnpm test` | Run package/app tests + `tests/` suites |
 | `pnpm build` | Build all packages/apps with a build script |
 | `pnpm db:migrate` | Prisma migrate (dev) |
 | `pnpm db:migrate:deploy` | Prisma migrate deploy |
@@ -114,11 +118,23 @@ OpenAPI: http://localhost:3001/docs
 - `GET /docs` — OpenAPI UI
 
 Mathematics draft: [documentation/mathematics-disclosure.md](documentation/mathematics-disclosure.md).  
-Phase 3 notes: [documentation/architecture-phase-3-rounds.md](documentation/architecture-phase-3-rounds.md).
+Phase 3 notes: [documentation/architecture-phase-3-rounds.md](documentation/architecture-phase-3-rounds.md).  
+Phases 13–15: [documentation/phases-13-15-tests-staging-readiness.md](documentation/phases-13-15-tests-staging-readiness.md).
+
+## Docs — security, staging, readiness
+
+| Doc | Purpose |
+|-----|---------|
+| [documentation/security-notes.md](documentation/security-notes.md) | Engineering security notes (not a pentest) |
+| [infrastructure/deployment/README.md](infrastructure/deployment/README.md) | Staging / deploy overview |
+| [infrastructure/deployment/staging.md](infrastructure/deployment/staging.md) | Staging runbook + smoke checks |
+| [documentation/production-readiness-checklist.md](documentation/production-readiness-checklist.md) | Demo vs real-money readiness (real money: not ready) |
+| [documentation/outstanding-external-approvals.md](documentation/outstanding-external-approvals.md) | Licences, certs, PSP, KYC blockers |
+| [tests/README.md](tests/README.md) | Automated suite layout |
 
 ## Real-money policy
 
-See [documentation/real-money-policy.md](documentation/real-money-policy.md). Demo wallets are isolated; `WalletMode.REAL` must not be enabled.
+See [documentation/real-money-policy.md](documentation/real-money-policy.md). Demo wallets are isolated; `WalletMode.REAL` must not be enabled. **Do not claim real-money production readiness.**
 
 ## License
 

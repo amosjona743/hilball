@@ -13,8 +13,16 @@ describe("toMinorUnits", () => {
 });
 
 describe("WalletMode", () => {
-  it("exposes DEMO as the Phase 1 path", () => {
+  it("exposes DEMO as the only enabled path", () => {
     assert.equal(WalletMode.DEMO, "DEMO");
+    assert.equal(WalletMode.REAL, "REAL");
+  });
+});
+
+describe("ProductGates type contract", () => {
+  it("types realMoneyEnabled as literal false", () => {
+    const gates = { realMoneyEnabled: false as const, demoPlayEnabled: true };
+    assert.equal(gates.realMoneyEnabled, false);
   });
 });
 

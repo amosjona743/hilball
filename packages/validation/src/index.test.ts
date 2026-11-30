@@ -1,8 +1,15 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  assertCurrencyCode,
+  assertStakeMinor,
+  isNonNegativeInteger,
+  isPositiveInteger,
+  validateEmailVerifyConfirmInput,
   validateLoginInput,
   validatePassword,
+  validatePasswordResetConfirmInput,
+  validatePasswordResetRequestInput,
   validateRegisterInput,
 } from "./index";
 
@@ -50,5 +57,37 @@ describe("auth validation", () => {
     assert.equal(validatePassword("abcdefgh"), null);
     assert.equal(validatePassword("12345678"), null);
     assert.ok(validatePassword("abcd1234"));
+  });
+
+  it("validates password reset and email verify payloads", () => {
+    assert.equal(validatePasswordResetRequestInput({ email: "a@b.co" }).ok, true);
+    assert.equal(validatePasswordResetRequestInput({ email: "bad" }).ok, false);
+    assert.equal(
+      validatePasswordResetConfirmInput({
+        token: "x".repeat(16),
+        password: "securePass1",
+      }).ok,
+      true,
+    );
+    assert.equal(
+      validateEmailVerifyConfirmInput({ token: "y".repeat(16) }).ok,
+      true,
+    );
+  });
+});
+
+describe("stake and currency helpers", () => {
+  it("accepts integer stakes in range", () => {
+    assert.equal(isPositiveInteger(1), true);
+    assert.equal(isNonNegativeInteger(0), true);
+    assert.doesNotThrow(() => assertStakeMinor(100, 10, 1_000));
+    assert.throws(() => assertStakeMinor(5, 10, 1_000));
+    assert.throws(() => assertStakeMinor(1.5, 1, 100));
+  });
+
+  it("requires ISO-like currency codes", () => {
+    assert.doesNotThrow(() => assertCurrencyCode("USD"));
+    assert.throws(() => assertCurrencyCode("usd"));
+    assert.throws(() => assertCurrencyCode("US"));
   });
 });
