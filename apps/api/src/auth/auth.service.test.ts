@@ -40,6 +40,20 @@ function createMockPrisma() {
     usedAt: Date | null;
   }> = [];
   const auditLogs: unknown[] = [];
+  const wallets: Array<{
+    id: string;
+    userId: string;
+    mode: string;
+    currency: string;
+    availableMinor: number;
+    heldMinor: number;
+  }> = [];
+  const ledgerEntries: Array<{
+    id: string;
+    walletId: string;
+    idempotencyKey: string;
+    amountMinor: number;
+  }> = [];
   let seq = 1;
   const id = (prefix: string) => `${prefix}_${seq++}`;
 
@@ -66,12 +80,56 @@ function createMockPrisma() {
         };
         users.set(row.id, row);
         usersByEmail.set(row.email, row);
+        const walletsNest = data.wallets as { create?: Record<string, unknown> } | undefined;
+        if (walletsNest?.create) {
+          wallets.push({
+            id: id("wallet"),
+            userId: row.id,
+            mode: (walletsNest.create.mode as string) ?? "DEMO",
+            currency: (walletsNest.create.currency as string) ?? "USD",
+            availableMinor: (walletsNest.create.availableMinor as number) ?? 0,
+            heldMinor: (walletsNest.create.heldMinor as number) ?? 0,
+          });
+        }
         return row;
       },
       update: async ({ where, data }: { where: { id: string }; data: Record<string, unknown> }) => {
         const row = users.get(where.id);
         if (!row) throw new Error("missing user");
         Object.assign(row, data);
+        return row;
+      },
+    },
+    wallet: {
+      findFirst: async ({
+        where,
+      }: {
+        where: { userId: string; mode: string };
+      }) => wallets.find((w) => w.userId === where.userId && w.mode === where.mode) ?? null,
+      create: async ({ data }: { data: Record<string, unknown> }) => {
+        const row = {
+          id: id("wallet"),
+          userId: data.userId as string,
+          mode: (data.mode as string) ?? "DEMO",
+          currency: (data.currency as string) ?? "USD",
+          availableMinor: (data.availableMinor as number) ?? 0,
+          heldMinor: (data.heldMinor as number) ?? 0,
+        };
+        wallets.push(row);
+        return row;
+      },
+    },
+    ledgerEntry: {
+      findUnique: async ({ where }: { where: { idempotencyKey: string } }) =>
+        ledgerEntries.find((e) => e.idempotencyKey === where.idempotencyKey) ?? null,
+      create: async ({ data }: { data: Record<string, unknown> }) => {
+        const row = {
+          id: id("ledger"),
+          walletId: data.walletId as string,
+          idempotencyKey: data.idempotencyKey as string,
+          amountMinor: data.amountMinor as number,
+        };
+        ledgerEntries.push(row);
         return row;
       },
     },

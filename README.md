@@ -2,15 +2,16 @@
 
 **One Ball. Endless Momentum.**
 
-Mobile-first real-time multiplayer crash game platform. Phases 1–3 cover auth, rounds, and crash math; Phase 5–6 adds the mobile play screen and dual betting panels; Phase 7 adds an idempotent demo wallet ledger and settlement worker; Phases 10–12 add player history, admin RBAC, responsible gaming, and a disabled payment abstraction; Phases 13–15 add expanded tests plus staging/security/readiness documentation. **Not real-money ready.**
+Mobile-first real-time multiplayer crash game platform. Phases 1–3 cover auth, rounds, and crash math; Phase 5–6 adds the mobile play screen and dual betting panels; Phase 7 adds an idempotent demo wallet ledger and settlement worker; Phases 8–9 add authenticated WebSocket round sync and an isolated FREE DEMO / VIRTUAL CREDITS API path; Phases 10–12 add player history, admin RBAC, responsible gaming, and a disabled payment abstraction; Phases 13–15 add expanded tests plus staging/security/readiness documentation. **Not real-money ready.**
 
 ## Status
 
-- **Demo play:** enabled (accounts + demo wallets)
+- **Demo play:** enabled (accounts + isolated DEMO wallets + `/play` + WS sync)
 - **Real money:** **disabled** — not production-ready; requires licences, certification, and provider approvals before any real-money path is turned on
 - **Payments:** **disabled** — `@hilball/payments` always uses `DisabledPaymentProvider`
 - Financial amounts use **integer minor units** (no floating-point money)
 - Round outcomes are **server-authoritative**; client animation never decides money
+- Live sync: authenticated WS `/rounds/sync` with reconnect restore
 - Staging/readiness docs exist; external approvals remain outstanding
 
 ## Monorepo layout
@@ -19,17 +20,17 @@ Mobile-first real-time multiplayer crash game platform. Phases 1–3 cover auth,
 apps/
   player-web/          # Next.js player client (auth, /play dual bets, history, RG)
   admin-web/           # Next.js admin console (RBAC shell)
-  api/                 # NestJS API + Prisma + auth + rounds + admin + RG
-  round-engine/        # Round lifecycle state machine (honors pause)
+  api/                 # NestJS API + auth + rounds + DEMO wallet/bets + WS + admin + RG
+  round-engine/        # Round lifecycle + Redis broadcast (honors pause)
   settlement-worker/   # Idempotent demo settlement worker
 packages/
   game-math/           # CSPRNG crash math, RTP, verify helpers
   game-renderer/       # Client render stub
-  wallet-ledger/       # Double-entry demo ledger (integer minor units)
+  wallet-ledger/       # Double-entry demo ledger + DemoWalletPort
   payments/            # Payment provider abstraction (DISABLED)
-  shared-types/        # Shared TS types
+  shared-types/        # Shared TS types (WS + wallet DTOs)
   ui/                  # Design token stub (black/gold)
-  validation/          # Auth + stake + RG validators
+  validation/          # Auth + stake + demo bet + RG validators
   security/            # Password hashing, JWT (player + admin), tokens
   configuration/
 infrastructure/
@@ -128,7 +129,9 @@ OpenAPI: http://localhost:3001/docs
 - `GET /rounds/history` — recent results with revealed proofs
 - `GET /rounds/math-config` — RTP / house-edge disclosure snapshot
 - `GET /rounds/:id` — single round
-- `POST /rounds/bets` · `POST /rounds/bets/:id/cashout` — **501 stubs** (player `/play` uses local preview until settlement wires)
+- `WS /rounds/sync?access_token=` — authenticated round sync + `round_snapshot` restore
+- `GET /wallet/demo` · `POST /wallet/demo/top-up` — VIRTUAL CREDITS only
+- `POST /bets` · `POST /bets/:id/cashout` · `GET /bets/mine` — DEMO only
 - `GET /history/bets` · `GET /history/ledger` — authenticated player history
 - `GET/PATCH /responsible-gaming*` — limits + cool-off / self-exclusion
 - `GET /payments/status` · `POST /payments/intents` — payment abstraction (**disabled**)
@@ -140,6 +143,7 @@ Mathematics draft: [documentation/mathematics-disclosure.md](documentation/mathe
 Phase 3 notes: [documentation/architecture-phase-3-rounds.md](documentation/architecture-phase-3-rounds.md).  
 Phase 5–6 play UI: [documentation/architecture-phase-5-6-player-ui.md](documentation/architecture-phase-5-6-player-ui.md).  
 Phase 7 notes: [documentation/architecture-phase-7-wallet.md](documentation/architecture-phase-7-wallet.md).  
+Phase 8–9 WS + FREE DEMO: [documentation/architecture-phase-8-9-ws-demo.md](documentation/architecture-phase-8-9-ws-demo.md).  
 Phase 10–12 notes: [documentation/architecture-phase-10-12-admin-rg.md](documentation/architecture-phase-10-12-admin-rg.md).  
 Phases 13–15: [documentation/phases-13-15-tests-staging-readiness.md](documentation/phases-13-15-tests-staging-readiness.md).
 

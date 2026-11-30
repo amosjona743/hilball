@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { AuthShell, buttonStyle, fieldStyle, labelStyle } from "../../components/AuthShell";
 import { apiPost, type AuthResponse } from "../../lib/api";
+import { saveSession } from "../../lib/session";
 
 export default function RegisterPage() {
   const [email, setEmail] = useState("");
@@ -29,16 +30,21 @@ export default function RegisterPage() {
         dateOfBirth: dateOfBirth || undefined,
         isDemoAccount: true,
       });
+      saveSession({
+        accessToken: result.tokens.accessToken,
+        refreshToken: result.tokens.refreshToken,
+        user: {
+          id: result.user.id,
+          email: result.user.email,
+          displayName: result.user.displayName,
+          isDemoAccount: result.user.isDemoAccount,
+        },
+      });
       if (typeof window !== "undefined") {
-        window.sessionStorage.setItem("hilball_access", result.tokens.accessToken);
-        window.sessionStorage.setItem(
-          "hilball_display_name",
-          result.user.displayName ?? result.user.email,
-        );
         window.location.assign("/play");
         return;
       }
-      setOk(`Welcome, ${result.user.displayName ?? result.user.email}. Check API logs for the email verification stub.`);
+      setOk(`Welcome, ${result.user.displayName ?? result.user.email}.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Registration failed");
     } finally {

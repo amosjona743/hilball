@@ -1,5 +1,6 @@
 import type { PlaceBetRequest, RoundPublic } from "@hilball/shared-types";
 import { API_URL } from "./api";
+import { getAccessToken } from "./session";
 
 export type ApiFailure = {
   ok: false;
@@ -19,10 +20,10 @@ function authHeaders(): HeadersInit {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
-  if (typeof window !== "undefined") {
-    const token = window.sessionStorage.getItem("hilball_access");
-    if (token) headers.Authorization = `Bearer ${token}`;
-  }
+  const token =
+    getAccessToken() ??
+    (typeof window !== "undefined" ? window.sessionStorage.getItem("hilball_access") : null);
+  if (token) headers.Authorization = `Bearer ${token}`;
   return headers;
 }
 
@@ -48,16 +49,16 @@ export async function fetchRoundHistory(limit = 20): Promise<RoundPublic[]> {
 }
 
 export type PlaceBetResult =
-  | ApiSuccess<{ betId: string; stubPreview: false }>
+  | ApiSuccess<{ betId: string; stubPreview: false; availableMinor?: number }>
   | (ApiFailure & { stubPreview?: boolean });
 
 /**
- * Place bet via API. Phase 3 stubs return 501 — callers may open a local preview.
+ * Place DEMO bet via Phase 8–9 API (`POST /bets`).
  */
 export async function placeBetRequest(
   body: PlaceBetRequest,
 ): Promise<PlaceBetResult> {
-  const res = await fetch(`${API_URL}/rounds/bets`, {
+  const res = await fetch(`${API_URL}/bets`, {
     method: "POST",
     credentials: "include",
     headers: authHeaders(),
@@ -84,7 +85,9 @@ export async function placeBetRequest(
       stub: false,
     };
   }
-  const betId = typeof data.id === "string" ? data.id : null;
+  const bet = data.bet as { id?: string } | undefined;
+  const wallet = data.wallet as { availableMinor?: number } | undefined;
+  const betId = typeof bet?.id === "string" ? bet.id : typeof data.id === "string" ? data.id : null;
   if (!betId) {
     return {
       ok: false,
@@ -94,18 +97,30 @@ export async function placeBetRequest(
       stub: false,
     };
   }
-  return { ok: true, data: { betId, stubPreview: false } };
+  return {
+    ok: true,
+    data: {
+      betId,
+      stubPreview: false,
+      availableMinor: wallet?.availableMinor,
+    },
+  };
 }
 
 export type CashOutResult =
-  | ApiSuccess<{ multiplierBp: number; payoutMinor: number; stubPreview: false }>
+  | ApiSuccess<{
+      multiplierBp: number;
+      payoutMinor: number;
+      stubPreview: false;
+      availableMinor?: number;
+    }>
   | ApiFailure;
 
 export async function cashOutRequest(
   betId: string,
   observedMultiplierBp?: number,
 ): Promise<CashOutResult> {
-  const res = await fetch(`${API_URL}/rounds/bets/${encodeURIComponent(betId)}/cashout`, {
+  const res = await fetch(`${API_URL}/bets/${encodeURIComponent(betId)}/cashout`, {
     method: "POST",
     credentials: "include",
     headers: authHeaders(),
@@ -134,7 +149,15 @@ export async function cashOutRequest(
   }
   const multiplierBp = Number(data.multiplierBp);
   const payoutMinor = Number(data.payoutMinor);
-  if (!Number.isInteger(multiplierBp) || !Number.isInteger(payoutMinor)) {
+  const wallet = data.wallet as { availableMinor?: number } | undefined;
+  // Nested bet.cashOut fallback if top-level fields absent.
+  const nested = (data.bet as { cashOut?: { multiplierBp?: number; payoutMinor?: number } } | undefined)
+    ?.cashOut;
+  const mult = Number.isInteger(multiplierBp)
+    ? multiplierBp
+    : Number(nested?.multiplierBp);
+  const pay = Number.isInteger(payoutMinor) ? payoutMinor : Number(nested?.payoutMinor);
+  if (!Number.isInteger(mult) || !Number.isInteger(pay)) {
     return {
       ok: false,
       status: res.status,
@@ -145,6 +168,11 @@ export async function cashOutRequest(
   }
   return {
     ok: true,
-    data: { multiplierBp, payoutMinor, stubPreview: false },
+    data: {
+      multiplierBp: mult,
+      payoutMinor: pay,
+      stubPreview: false,
+      availableMinor: wallet?.availableMinor,
+    },
   };
 }

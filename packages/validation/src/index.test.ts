@@ -15,6 +15,7 @@ import {
   validateResponsibleGamingLimitsInput,
   validateRoundsPauseInput,
   validateSelfExclusionInput,
+  validateDemoTopUpInput,
 } from "./index";
 
 describe("auth validation", () => {
@@ -142,5 +143,14 @@ describe("RG + admin validation", () => {
   it("validates rounds pause payloads", () => {
     assert.equal(validateRoundsPauseInput({ paused: true, reason: "maintenance" }).ok, true);
     assert.equal(validateRoundsPauseInput({ paused: "yes" }).ok, false);
+  });
+});
+
+
+describe("demo top-up validation", () => {
+  it("accepts demo top-up with default amount", () => {
+    const result = validateDemoTopUpInput({ idempotencyKey: "idem-topup-1" }, 10_000);
+    assert.equal(result.ok, true);
+    if (result.ok) assert.equal(result.value.amountMinor, 10_000);
   });
 });

@@ -1,5 +1,6 @@
 import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
+import { WsAdapter } from "@nestjs/platform-ws";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { loadConfig } from "@hilball/configuration";
 import { AppModule } from "./app.module";
@@ -7,6 +8,7 @@ import { AppModule } from "./app.module";
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   app.enableShutdownHooks();
+  app.useWebSocketAdapter(new WsAdapter(app));
 
   const config = loadConfig();
   app.enableCors({
@@ -24,13 +26,17 @@ async function bootstrap() {
   const swagger = new DocumentBuilder()
     .setTitle("HILBALL API")
     .setDescription(
-      "HILBALL HTTP API. Auth uses short-lived JWT access tokens + opaque refresh tokens " +
-        "(hashed in sessions). Admin auth is separate with RBAC. Real-money and payments remain disabled.",
+      "HILBALL HTTP API + authenticated WS round sync (/rounds/sync). " +
+        "Auth uses short-lived JWT access tokens + opaque refresh tokens " +
+        "(hashed in sessions). Admin auth is separate with RBAC. " +
+        "FREE DEMO / VIRTUAL CREDITS only — real-money and payments remain disabled.",
     )
     .setVersion("0.4.0")
     .addBearerAuth()
     .addTag("auth")
     .addTag("rounds")
+    .addTag("wallet")
+    .addTag("bets")
     .addTag("history")
     .addTag("admin")
     .addTag("responsible-gaming")
@@ -45,6 +51,8 @@ async function bootstrap() {
   console.log(`HILBALL API listening on http://0.0.0.0:${port}`);
   // eslint-disable-next-line no-console
   console.log(`OpenAPI docs at http://0.0.0.0:${port}/docs`);
+  // eslint-disable-next-line no-console
+  console.log(`Round sync WS at ws://0.0.0.0:${port}/rounds/sync?access_token=…`);
 }
 
 void bootstrap();

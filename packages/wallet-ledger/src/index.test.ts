@@ -4,6 +4,7 @@ import { LedgerEntryType, WalletMode, toMinorUnits } from "@hilball/shared-types
 import {
   IdempotentLedger,
   InMemoryLedgerStore,
+  applyDemoTopUp,
   applyHold,
   assertBalanced,
   assertDemoOnly,
@@ -14,6 +15,7 @@ import {
   forfeitHold,
   netDelta,
   releaseHold,
+  toWalletPublic,
 } from "./index.js";
 
 function demoWallet(available = 10_000, held = 0) {
@@ -59,6 +61,14 @@ describe("balance helpers", () => {
     const lost = forfeitHold(held, 1_000);
     assert.equal(lost.availableMinor, 9_000);
     assert.equal(lost.heldMinor, 0);
+  });
+
+  it("tops up virtual demo credits", () => {
+    const topped = applyDemoTopUp(demoWallet(0), 10_000);
+    const pub = toWalletPublic(topped);
+    assert.equal(pub.availableMinor, 10_000);
+    assert.equal(pub.creditKind, "VIRTUAL_DEMO");
+    assert.equal(pub.realMoneyEnabled, false);
   });
 
   it("rejects non-integer or oversize stakes", () => {

@@ -35,8 +35,8 @@ export default function HomePage() {
           {tokens.brand.slogan}
         </h1>
         <p style={{ opacity: 0.8, margin: "0 0 1.75rem" }}>
-          Demo play accounts are ready. Real-money wagering stays disabled until licences and
-          certifications are complete.
+          FREE DEMO with isolated virtual credits is ready. Real-money wagering stays disabled until
+          licences and certifications are complete.
         </p>
         <div style={{ display: "flex", gap: "0.75rem", justifyContent: "center", flexWrap: "wrap" }}>
           <Link
@@ -52,7 +52,7 @@ export default function HomePage() {
               letterSpacing: "0.04em",
             }}
           >
-            Play demo
+            Play FREE DEMO
           </Link>
           <Link
             href="/register"
