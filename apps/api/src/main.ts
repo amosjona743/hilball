@@ -20,9 +20,10 @@ async function bootstrap() {
       "HILBALL HTTP API. Auth uses short-lived JWT access tokens + opaque refresh tokens " +
         "(hashed in sessions). Real-money wagering remains disabled.",
     )
-    .setVersion("0.2.0")
+    .setVersion("0.3.0")
     .addBearerAuth()
     .addTag("auth")
+    .addTag("rounds")
     .build();
   const document = SwaggerModule.createDocument(app, swagger);
   SwaggerModule.setup("docs", app, document);

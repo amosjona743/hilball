@@ -4,7 +4,7 @@
  * Money convention: all financial amounts are integer minor units
  * (e.g. cents, not decimal major units). Never use floating point for money.
  *
- * Real-money wagering is disabled in Phase 1. WalletMode.DEMO is the only
+ * Real-money wagering is disabled. WalletMode.DEMO is the only
  * supported path until licences and certifications are complete.
  */
 
@@ -24,13 +24,32 @@ export enum WalletMode {
   REAL = "REAL",
 }
 
+/**
+ * Round lifecycle (Phase 3).
+ * NEXT_ROUND is a transition (new row), not a persisted status.
+ * WAITING / SETTLED remain for legacy DB rows until fully migrated.
+ */
 export enum RoundStatus {
   WAITING = "WAITING",
+  BETTING_OPEN = "BETTING_OPEN",
+  BETTING_CLOSED = "BETTING_CLOSED",
   RUNNING = "RUNNING",
   CRASHED = "CRASHED",
+  SETTLEMENT = "SETTLEMENT",
+  RESULTS = "RESULTS",
   SETTLED = "SETTLED",
   CANCELLED = "CANCELLED",
 }
+
+/** Active / live statuses that count as "current" for API reads. */
+export const LIVE_ROUND_STATUSES: RoundStatus[] = [
+  RoundStatus.BETTING_OPEN,
+  RoundStatus.BETTING_CLOSED,
+  RoundStatus.RUNNING,
+  RoundStatus.CRASHED,
+  RoundStatus.SETTLEMENT,
+  RoundStatus.RESULTS,
+];
 
 export enum BetStatus {
   OPEN = "OPEN",
@@ -114,4 +133,63 @@ export interface ComplianceProfileGates {
   ageEnforcementEnabled: false;
   jurisdictionEnforcementEnabled: false;
   kycRequiredForRealMoney: true;
+}
+
+/** Public outcome proof after seed reveal (RESULTS / history). */
+export interface RoundOutcomeProofPublic {
+  algorithm: string;
+  mathConfigVersion: string;
+  serverSeedHash: string;
+  /** Null until the round has crashed and the seed is revealed. */
+  serverSeed: string | null;
+  crashMultiplierBp: number | null;
+  revealedAt: string | null;
+}
+
+/** Public round DTO for current / history API reads. */
+export interface RoundPublic {
+  id: string;
+  status: RoundStatus;
+  crashMultiplierBp: number | null;
+  mathConfigVersion: string;
+  bettingOpenedAt: string | null;
+  bettingClosedAt: string | null;
+  startedAt: string | null;
+  crashedAt: string | null;
+  settledAt: string | null;
+  resultsAt: string | null;
+  createdAt: string;
+  /** Present when a proof row exists; seed only after crash reveal. */
+  proof: RoundOutcomeProofPublic | null;
+}
+
+/** Multiplier tick payload for Redis pub/sub / WS gateway (Phase 8). */
+export interface MultiplierTickMessage {
+  type: "multiplier_tick";
+  roundId: string;
+  multiplierBp: number;
+  elapsedMs: number;
+  serverTime: string;
+}
+
+export type RoundLifecycleEventType =
+  | "round_created"
+  | "betting_open"
+  | "betting_closed"
+  | "running"
+  | "crashed"
+  | "settlement"
+  | "results"
+  | "round_complete";
+
+export interface RoundLifecycleMessage {
+  type: "round_lifecycle";
+  event: RoundLifecycleEventType;
+  roundId: string;
+  status: RoundStatus;
+  serverTime: string;
+  crashMultiplierBp?: number;
+  serverSeedHash?: string;
+  /** Revealed only on/after crashed. */
+  serverSeed?: string;
 }

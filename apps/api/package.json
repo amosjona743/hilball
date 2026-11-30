@@ -1,8 +1,8 @@
 {
   "name": "@hilball/api",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
-  "description": "HILBALL NestJS API — health, auth, Prisma.",
+  "description": "HILBALL NestJS API — health, auth, rounds, Prisma.",
   "scripts": {
     "build": "nest build",
     "dev": "nest start --watch",

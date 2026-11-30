@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { toMinorUnits, WalletMode } from "./index.js";
+import { LIVE_ROUND_STATUSES, RoundStatus, toMinorUnits, WalletMode } from "./index.js";
 
 describe("toMinorUnits", () => {
   it("accepts integers", () => {
@@ -15,5 +15,15 @@ describe("toMinorUnits", () => {
 describe("WalletMode", () => {
   it("exposes DEMO as the Phase 1 path", () => {
     assert.equal(WalletMode.DEMO, "DEMO");
+  });
+});
+
+describe("RoundStatus", () => {
+  it("includes Phase 3 lifecycle states", () => {
+    assert.equal(RoundStatus.BETTING_OPEN, "BETTING_OPEN");
+    assert.equal(RoundStatus.BETTING_CLOSED, "BETTING_CLOSED");
+    assert.equal(RoundStatus.SETTLEMENT, "SETTLEMENT");
+    assert.equal(RoundStatus.RESULTS, "RESULTS");
+    assert.ok(LIVE_ROUND_STATUSES.includes(RoundStatus.RUNNING));
   });
 });

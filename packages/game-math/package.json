@@ -1,6 +1,6 @@
 {
   "name": "@hilball/game-math",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Server-authoritative crash mathematics for HILBALL.",
   "type": "module",
@@ -9,7 +9,9 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "import": "./dist/index.js",
+      "require": "./dist/index.js",
+      "default": "./dist/index.js"
     }
   },
   "scripts": {

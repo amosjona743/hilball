@@ -1,50 +1,43 @@
 /**
  * HILBALL crash mathematics (server-authoritative).
  *
- * Multipliers are dimensionless ratios expressed in fixed-point basis points
- * where 100 = 1.00x. Payout amounts are always computed in integer minor units.
+ * Multipliers are dimensionless ratios in fixed-point hundredths
+ * (100 = 1.00x). Payout amounts are always integer minor units.
+ * Outcomes are independent of player identity and stake.
  */
 
-/** Multiplier in hundredths (100 = 1.00x, 250 = 2.50x). */
-export type MultiplierBp = number & { readonly __brand: "MultiplierBp" };
+export {
+  type MathConfig,
+  type MultiplierBp,
+  MATH_CONFIG_V1,
+  getMathConfig,
+  listMathConfigVersions,
+  rtpBps,
+  toMultiplierBp,
+} from "./config.js";
 
-export function toMultiplierBp(value: number): MultiplierBp {
-  if (!Number.isInteger(value) || value < 100) {
-    throw new Error("MultiplierBp must be an integer >= 100 (1.00x)");
-  }
-  return value as MultiplierBp;
-}
+export { generateServerSeed, hashServerSeed, uniformFromServerSeed } from "./seed.js";
 
-/**
- * Instantaneous multiplier curve stub.
- * Real curve/seeded crash point come in later phases; this is a deterministic placeholder.
- */
-export function multiplierAtElapsedMs(elapsedMs: number): MultiplierBp {
-  if (elapsedMs < 0) {
-    throw new Error("elapsedMs must be >= 0");
-  }
-  // Placeholder growth: ~1.00x + 0.01x per 100ms, capped for stub safety.
-  const growth = Math.floor(elapsedMs / 100);
-  return toMultiplierBp(Math.min(100 + growth, 100_000));
-}
+export {
+  type CrashOutcome,
+  type OutcomeProofInput,
+  sampleCrashOutcome,
+  verifyCrashOutcome,
+  multiplierAtElapsedMs,
+  elapsedMsForMultiplier,
+} from "./crash.js";
 
-/**
- * Compute cash-out payout in integer minor units.
- * payout = floor(stakeMinor * multiplierBp / 100)
- */
-export function cashOutPayoutMinor(stakeMinor: number, multiplierBp: MultiplierBp): number {
-  if (!Number.isInteger(stakeMinor) || stakeMinor < 0) {
-    throw new Error("stakeMinor must be a non-negative integer (minor units)");
-  }
-  return Math.floor((stakeMinor * multiplierBp) / 100);
-}
+export { cashOutPayoutMinor } from "./payout.js";
+
+import type { MultiplierBp } from "./config.js";
+import { sampleCrashOutcome } from "./crash.js";
 
 /**
- * Placeholder crash-point sampler. Server owns the real seed later.
- * Returns a multiplier in hundredths between 1.00x and 100.00x for stub runs.
+ * Legacy numeric-seed helper for early stubs.
+ * Prefer generateServerSeed + sampleCrashOutcome.
  */
 export function sampleCrashPointBp(seed: number): MultiplierBp {
-  const x = Math.abs(Math.sin(seed) * 10_000);
-  const bp = 100 + Math.floor(x % 9900);
-  return toMultiplierBp(bp);
+  const hex = Buffer.alloc(32);
+  hex.writeDoubleBE(seed, 0);
+  return sampleCrashOutcome(hex.toString("hex")).crashMultiplierBp;
 }
