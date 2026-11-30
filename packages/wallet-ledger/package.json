@@ -2,7 +2,7 @@
   "name": "@hilball/wallet-ledger",
   "version": "0.1.0",
   "private": true,
-  "description": "Wallet and double-entry ledger helpers. Amounts are integer minor units.",
+  "description": "Idempotent double-entry demo wallet ledger. Amounts are integer minor units only.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

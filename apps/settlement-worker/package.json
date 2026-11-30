@@ -2,8 +2,16 @@
   "name": "@hilball/settlement-worker",
   "version": "0.1.0",
   "private": true,
-  "description": "HILBALL settlement worker stub (ledger writes in integer minor units).",
+  "description": "HILBALL settlement worker — idempotent demo ledger settlement in integer minor units.",
   "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "dev": "tsx watch src/main.ts",
@@ -14,7 +22,8 @@
   "dependencies": {
     "@hilball/configuration": "workspace:*",
     "@hilball/shared-types": "workspace:*",
-    "@hilball/wallet-ledger": "workspace:*"
+    "@hilball/wallet-ledger": "workspace:*",
+    "@prisma/client": "^6.3.1"
   },
   "devDependencies": {
     "@types/node": "^22.10.7",
