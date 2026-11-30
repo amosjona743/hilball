@@ -1,0 +1,196 @@
+// HILBALL core schema — Phase 1 foundation.
+// Financial amounts are stored as integer minor units (e.g. cents).
+// Real-money wallet mode exists in the enum but product gates keep it disabled.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum WalletMode {
+  DEMO
+  REAL // Future only — disabled until licences / certification / providers.
+}
+
+enum RoundStatus {
+  WAITING
+  RUNNING
+  CRASHED
+  SETTLED
+  CANCELLED
+}
+
+enum BetStatus {
+  OPEN
+  CASHED_OUT
+  LOST
+  REFUNDED
+}
+
+enum LedgerEntryType {
+  DEPOSIT
+  WITHDRAWAL
+  BET_HOLD
+  BET_RELEASE
+  WIN
+  ADJUSTMENT
+  DEMO_TOP_UP
+}
+
+enum AuditAction {
+  USER_CREATED
+  WALLET_CREATED
+  BET_PLACED
+  CASH_OUT
+  ROUND_CREATED
+  ROUND_SETTLED
+  CONFIG_UPDATED
+  DEMO_TOP_UP
+  SYSTEM
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String?  @unique
+  displayName String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  wallets Wallet[]
+  bets    Bet[]
+  auditLogs AuditLog[]
+
+  @@map("users")
+}
+
+model Wallet {
+  id             String     @id @default(cuid())
+  userId         String
+  mode           WalletMode @default(DEMO)
+  currency       String     @default("USD") @db.Char(3)
+  /// Available balance in integer minor units.
+  availableMinor Int        @default(0)
+  /// Funds held for open bets in integer minor units.
+  heldMinor      Int        @default(0)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  user    User          @relation(fields: [userId], references: [id])
+  entries LedgerEntry[]
+  bets    Bet[]
+
+  @@unique([userId, mode, currency])
+  @@index([mode])
+  @@map("wallets")
+}
+
+model LedgerEntry {
+  id              String          @id @default(cuid())
+  walletId        String
+  type            LedgerEntryType
+  /// Signed amount in integer minor units (credit +, debit -).
+  amountMinor     Int
+  balanceAfterMinor Int
+  idempotencyKey  String          @unique
+  referenceType   String?
+  referenceId     String?
+  metadata        Json?
+  createdAt       DateTime        @default(now())
+
+  wallet Wallet @relation(fields: [walletId], references: [id])
+
+  @@index([walletId, createdAt])
+  @@map("ledger_entries")
+}
+
+model Round {
+  id              String      @id @default(cuid())
+  status          RoundStatus @default(WAITING)
+  /// Server crash multiplier in hundredths (100 = 1.00x). Null until crashed.
+  crashMultiplierBp Int?
+  startedAt       DateTime?
+  crashedAt       DateTime?
+  settledAt       DateTime?
+  /// Opaque server seed reference (not exposed to clients in Phase 1).
+  serverSeedHash  String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  bets     Bet[]
+  cashOuts CashOut[]
+
+  @@index([status, createdAt])
+  @@map("rounds")
+}
+
+model Bet {
+  id            String    @id @default(cuid())
+  roundId       String
+  userId        String
+  walletId      String
+  /// Panel index under one live round (0 or 1).
+  panelIndex    Int       @default(0)
+  /// Stake in integer minor units.
+  stakeMinor    Int
+  status        BetStatus @default(OPEN)
+  autoCashOutBp Int?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  round    Round     @relation(fields: [roundId], references: [id])
+  user     User      @relation(fields: [userId], references: [id])
+  wallet   Wallet    @relation(fields: [walletId], references: [id])
+  cashOuts CashOut[]
+
+  @@index([roundId, status])
+  @@index([userId, createdAt])
+  @@map("bets")
+}
+
+model CashOut {
+  id            String   @id @default(cuid())
+  betId         String
+  roundId       String
+  /// Multiplier at cash-out in hundredths.
+  multiplierBp  Int
+  /// Payout in integer minor units.
+  payoutMinor   Int
+  createdAt     DateTime @default(now())
+
+  bet   Bet   @relation(fields: [betId], references: [id])
+  round Round @relation(fields: [roundId], references: [id])
+
+  @@unique([betId])
+  @@index([roundId])
+  @@map("cash_outs")
+}
+
+model GameConfig {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     Json
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+
+  @@map("game_configs")
+}
+
+model AuditLog {
+  id         String      @id @default(cuid())
+  action     AuditAction
+  userId     String?
+  entityType String?
+  entityId   String?
+  payload    Json?
+  createdAt  DateTime    @default(now())
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([action, createdAt])
+  @@index([entityType, entityId])
+  @@map("audit_logs")
+}
