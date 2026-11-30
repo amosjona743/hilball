@@ -1,6 +1,6 @@
-# Real-money policy (Phase 1)
+# Real-money policy
 
-HILBALL Phase 1 is a **demo / free-play scaffold**.
+HILBALL is a **demo / free-play** product until external approvals are complete.
 
 ## Rules
 
@@ -8,7 +8,8 @@ HILBALL Phase 1 is a **demo / free-play scaffold**.
 2. `WalletMode.REAL` exists in the database enum for forward compatibility only.
 3. Wallet ledger helpers throw if called with a non-DEMO wallet.
 4. Settlement worker asserts DEMO mode on boot.
-5. Do not claim production-ready real-money capability.
+5. Auth registration rejects `isDemoAccount: false` while the gate is off; new users get DEMO wallets.
+6. Do not claim production-ready real-money capability.
 
 ## Before enabling real money (future)
 

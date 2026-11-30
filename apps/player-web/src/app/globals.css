@@ -1,0 +1,58 @@
+:root {
+  --hb-bg: #080b10;
+  --hb-bg-elevated: #10151e;
+  --hb-gold: #d4af37;
+  --hb-gold-soft: #e6c76a;
+  --hb-text: #f5f5f5;
+  --hb-muted: rgba(245, 245, 245, 0.72);
+  --hb-border: rgba(212, 175, 55, 0.28);
+  --hb-danger: #c45c5c;
+  --hb-radius: 12px;
+  --hb-font-display: "Cinzel", "Times New Roman", serif;
+  --hb-font-body: "Libre Franklin", "Segoe UI", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(212, 175, 55, 0.16), transparent 55%),
+    linear-gradient(180deg, #0b1018 0%, var(--hb-bg) 45%, #05070b 100%);
+  color: var(--hb-text);
+  font-family: var(--hb-font-body);
+}
+
+a {
+  color: var(--hb-gold);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--hb-gold-soft);
+}
+
+@keyframes hb-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hb-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 24px 2px rgba(212, 175, 55, 0.28);
+  }
+}

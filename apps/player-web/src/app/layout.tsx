@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { tokens } from "@hilball/ui";
+import "./globals.css";
 
 export const metadata = {
   title: "HILBALL",
@@ -8,7 +10,21 @@ export const metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body style={{ margin: 0, background: "#080B10", color: "#F5F5F5", fontFamily: "Georgia, serif" }}>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Libre+Franklin:wght@400;500;600&display=swap"
+          rel="stylesheet"
+        />
+      </head>
+      <body
+        style={{
+          margin: 0,
+          background: tokens.color.bg,
+          color: tokens.color.text,
+        }}
+      >
         {children}
       </body>
     </html>

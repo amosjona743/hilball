@@ -1,4 +1,4 @@
-// HILBALL core schema — Phase 1 foundation.
+// HILBALL core schema — Phase 2 adds auth sessions and verification tokens.
 // Financial amounts are stored as integer minor units (e.g. cents).
 // Real-money wallet mode exists in the enum but product gates keep it disabled.
 
@@ -50,21 +50,84 @@ enum AuditAction {
   ROUND_SETTLED
   CONFIG_UPDATED
   DEMO_TOP_UP
+  USER_LOGIN
+  USER_LOGOUT
+  PASSWORD_RESET_REQUESTED
+  PASSWORD_RESET_COMPLETED
+  EMAIL_VERIFICATION_SENT
+  EMAIL_VERIFIED
   SYSTEM
 }
 
+enum VerificationPurpose {
+  EMAIL_VERIFY
+  PASSWORD_RESET
+  PHONE_VERIFY
+}
+
 model User {
-  id        String   @id @default(cuid())
-  email     String?  @unique
-  displayName String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id               String    @id @default(cuid())
+  email            String    @unique
+  passwordHash     String
+  displayName      String?
+  emailVerifiedAt  DateTime?
+  phone            String?
+  phoneVerifiedAt  DateTime?
+  /// Date of birth for age/jurisdiction profile data (enforcement gates later).
+  dateOfBirth      DateTime? @db.Date
+  /// ISO-like jurisdiction / country code (data model only in Phase 2).
+  jurisdiction     String?   @db.VarChar(16)
+  /// Demo accounts are isolated from production real-money paths.
+  isDemoAccount    Boolean   @default(true)
+  /// 2FA scaffold — full UI/provider integration is out of scope for Phase 2.
+  twoFactorEnabled Boolean   @default(false)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
-  wallets Wallet[]
-  bets    Bet[]
-  auditLogs AuditLog[]
+  wallets            Wallet[]
+  bets               Bet[]
+  auditLogs          AuditLog[]
+  sessions           Session[]
+  verificationTokens VerificationToken[]
 
+  @@index([isDemoAccount])
   @@map("users")
+}
+
+model Session {
+  id               String    @id @default(cuid())
+  userId           String
+  /// SHA-256 hash of the opaque refresh token (never store raw tokens).
+  refreshTokenHash String    @unique
+  userAgent        String?
+  ipAddress        String?
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model VerificationToken {
+  id        String              @id @default(cuid())
+  userId    String
+  purpose   VerificationPurpose
+  /// SHA-256 hash of the one-time token.
+  tokenHash String              @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime            @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
+  @@map("verification_tokens")
 }
 
 model Wallet {
@@ -89,17 +152,17 @@ model Wallet {
 }
 
 model LedgerEntry {
-  id              String          @id @default(cuid())
-  walletId        String
-  type            LedgerEntryType
+  id                String          @id @default(cuid())
+  walletId          String
+  type              LedgerEntryType
   /// Signed amount in integer minor units (credit +, debit -).
-  amountMinor     Int
+  amountMinor       Int
   balanceAfterMinor Int
-  idempotencyKey  String          @unique
-  referenceType   String?
-  referenceId     String?
-  metadata        Json?
-  createdAt       DateTime        @default(now())
+  idempotencyKey    String          @unique
+  referenceType     String?
+  referenceId       String?
+  metadata          Json?
+  createdAt         DateTime        @default(now())
 
   wallet Wallet @relation(fields: [walletId], references: [id])
 
@@ -108,17 +171,17 @@ model LedgerEntry {
 }
 
 model Round {
-  id              String      @id @default(cuid())
-  status          RoundStatus @default(WAITING)
+  id               String      @id @default(cuid())
+  status           RoundStatus @default(WAITING)
   /// Server crash multiplier in hundredths (100 = 1.00x). Null until crashed.
   crashMultiplierBp Int?
-  startedAt       DateTime?
-  crashedAt       DateTime?
-  settledAt       DateTime?
+  startedAt        DateTime?
+  crashedAt        DateTime?
+  settledAt        DateTime?
   /// Opaque server seed reference (not exposed to clients in Phase 1).
-  serverSeedHash  String?
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
+  serverSeedHash   String?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
 
   bets     Bet[]
   cashOuts CashOut[]
@@ -152,14 +215,14 @@ model Bet {
 }
 
 model CashOut {
-  id            String   @id @default(cuid())
-  betId         String
-  roundId       String
+  id           String   @id @default(cuid())
+  betId        String
+  roundId      String
   /// Multiplier at cash-out in hundredths.
-  multiplierBp  Int
+  multiplierBp Int
   /// Payout in integer minor units.
-  payoutMinor   Int
-  createdAt     DateTime @default(now())
+  payoutMinor  Int
+  createdAt    DateTime @default(now())
 
   bet   Bet   @relation(fields: [betId], references: [id])
   round Round @relation(fields: [roundId], references: [id])

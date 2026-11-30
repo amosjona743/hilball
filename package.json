@@ -31,7 +31,8 @@
       "@prisma/engines",
       "prisma",
       "esbuild",
-      "@nestjs/core"
+      "@nestjs/core",
+      "bcryptjs"
     ]
   }
 }
