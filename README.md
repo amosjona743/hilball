@@ -2,7 +2,7 @@
 
 **One Ball. Endless Momentum.**
 
-Mobile-first real-time multiplayer crash game platform. Phases 1–3 deliver auth, rounds, and crash math; Phase 7 adds an idempotent demo wallet ledger and settlement worker; Phases 13–15 add expanded tests plus staging/security/readiness documentation. **Not real-money ready.**
+Mobile-first real-time multiplayer crash game platform. Phases 1–3 deliver auth, rounds, and crash math; Phase 5–6 adds the mobile play screen and dual betting panels; Phase 7 adds an idempotent demo wallet ledger and settlement worker; Phases 13–15 add expanded tests plus staging/security/readiness documentation. **Not real-money ready.**
 
 ## Status
 
@@ -16,7 +16,7 @@ Mobile-first real-time multiplayer crash game platform. Phases 1–3 deliver aut
 
 ```
 apps/
-  player-web/          # Next.js player client (auth pages)
+  player-web/          # Next.js player client (auth + /play dual bets)
   admin-web/           # Next.js admin console (stub)
   api/                 # NestJS API + Prisma + auth + rounds reads
   round-engine/        # Round lifecycle state machine
@@ -81,13 +81,13 @@ Settlement worker (demo ledger; needs migrated Postgres):
 pnpm dev:settlement
 ```
 
-Player web (auth UI):
+Player web (auth + play UI):
 
 ```bash
 pnpm dev:player
 ```
 
-Open http://localhost:3000 — register / login / forgot-password.
+Open http://localhost:3000 — register / login, then `/play` for the mobile dual-bet screen.
 
 ## Try rounds locally
 
@@ -119,13 +119,15 @@ OpenAPI: http://localhost:3001/docs
 - `GET /rounds/history` — recent results with revealed proofs
 - `GET /rounds/math-config` — RTP / house-edge disclosure snapshot
 - `GET /rounds/:id` — single round
-- `POST /rounds/bets` · `POST /rounds/bets/:id/cashout` — **501 stubs** (later phases)
+- `POST /rounds/bets` · `POST /rounds/bets/:id/cashout` — **501 stubs** (player `/play` uses local preview until settlement wires)
 - Auth routes — see Phase 2 docs
 - `GET /docs` — OpenAPI UI
 
 Mathematics draft: [documentation/mathematics-disclosure.md](documentation/mathematics-disclosure.md).  
 Phase 3 notes: [documentation/architecture-phase-3-rounds.md](documentation/architecture-phase-3-rounds.md).  
+Phase 5–6 play UI: [documentation/architecture-phase-5-6-player-ui.md](documentation/architecture-phase-5-6-player-ui.md).  
 Phase 7 notes: [documentation/architecture-phase-7-wallet.md](documentation/architecture-phase-7-wallet.md).  
+
 Phases 13–15: [documentation/phases-13-15-tests-staging-readiness.md](documentation/phases-13-15-tests-staging-readiness.md).
 
 ## Docs — security, staging, readiness
