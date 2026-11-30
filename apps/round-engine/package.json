@@ -1,9 +1,17 @@
 {
   "name": "@hilball/round-engine",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "private": true,
-  "description": "HILBALL round engine service stub (server-authoritative outcomes).",
+  "description": "HILBALL round engine — server-authoritative crash lifecycle.",
   "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "dev": "tsx watch src/main.ts",
@@ -14,7 +22,8 @@
   "dependencies": {
     "@hilball/configuration": "workspace:*",
     "@hilball/game-math": "workspace:*",
-    "@hilball/shared-types": "workspace:*"
+    "@hilball/shared-types": "workspace:*",
+    "@prisma/client": "^6.3.1"
   },
   "devDependencies": {
     "@types/node": "^22.10.7",

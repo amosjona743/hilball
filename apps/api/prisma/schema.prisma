@@ -1,4 +1,4 @@
-// HILBALL core schema — Phase 2 adds auth sessions and verification tokens.
+// HILBALL core schema — Phase 3 adds round lifecycle statuses + outcome proofs.
 // Financial amounts are stored as integer minor units (e.g. cents).
 // Real-money wallet mode exists in the enum but product gates keep it disabled.
 
@@ -18,8 +18,12 @@ enum WalletMode {
 
 enum RoundStatus {
   WAITING
+  BETTING_OPEN
+  BETTING_CLOSED
   RUNNING
   CRASHED
+  SETTLEMENT
+  RESULTS
   SETTLED
   CANCELLED
 }
@@ -171,23 +175,49 @@ model LedgerEntry {
 }
 
 model Round {
-  id               String      @id @default(cuid())
-  status           RoundStatus @default(WAITING)
+  id                String      @id @default(cuid())
+  status            RoundStatus @default(BETTING_OPEN)
   /// Server crash multiplier in hundredths (100 = 1.00x). Null until crashed.
   crashMultiplierBp Int?
-  startedAt        DateTime?
-  crashedAt        DateTime?
-  settledAt        DateTime?
-  /// Opaque server seed reference (not exposed to clients in Phase 1).
-  serverSeedHash   String?
-  createdAt        DateTime    @default(now())
-  updatedAt        DateTime    @updatedAt
+  /// Versioned math config id (e.g. math-v1).
+  mathConfigVersion String      @default("math-v1")
+  bettingOpenedAt   DateTime?
+  bettingClosedAt   DateTime?
+  startedAt         DateTime?
+  crashedAt         DateTime?
+  settledAt         DateTime?
+  resultsAt         DateTime?
+  /// Opaque server seed commitment (SHA-256 hex). Revealed seed lives on RoundOutcomeProof.
+  serverSeedHash    String?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
 
   bets     Bet[]
   cashOuts CashOut[]
+  proof    RoundOutcomeProof?
 
   @@index([status, createdAt])
+  @@index([createdAt])
   @@map("rounds")
+}
+
+/// Auditable crash outcome proof. Seed is committed (hash) at round create and revealed after crash.
+model RoundOutcomeProof {
+  id                String    @id @default(cuid())
+  roundId           String    @unique
+  algorithm         String    @default("hilball-crash-v1")
+  mathConfigVersion String
+  serverSeedHash    String
+  /// Hex CSPRNG seed — null until reveal after CRASHED.
+  serverSeed        String?
+  crashMultiplierBp Int
+  revealedAt        DateTime?
+  createdAt         DateTime  @default(now())
+
+  round Round @relation(fields: [roundId], references: [id], onDelete: Cascade)
+
+  @@index([mathConfigVersion])
+  @@map("round_outcome_proofs")
 }
 
 model Bet {

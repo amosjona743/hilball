@@ -2,13 +2,14 @@
 
 **One Ball. Endless Momentum.**
 
-Mobile-first real-time multiplayer crash game platform. Phase 2 adds player registration, login, sessions, password reset, and auth screens on top of the Phase 1 monorepo scaffold.
+Mobile-first real-time multiplayer crash game platform. Phase 3 adds server-authoritative round lifecycle and auditable crash mathematics on top of Phase 1–2 auth + monorepo foundations.
 
 ## Status
 
 - **Demo play:** enabled (accounts + demo wallets)
 - **Real money:** **disabled** — not production-ready; requires licences, certification, and provider approvals before any real-money path is turned on
 - Financial amounts use **integer minor units** (no floating-point money)
+- Round outcomes are **server-authoritative**; client animation never decides money
 
 ## Monorepo layout
 
@@ -16,11 +17,11 @@ Mobile-first real-time multiplayer crash game platform. Phase 2 adds player regi
 apps/
   player-web/          # Next.js player client (auth pages)
   admin-web/           # Next.js admin console (stub)
-  api/                 # NestJS API + Prisma + auth + /health
-  round-engine/        # Round lifecycle service stub
+  api/                 # NestJS API + Prisma + auth + rounds reads
+  round-engine/        # Round lifecycle state machine
   settlement-worker/   # Settlement worker stub
 packages/
-  game-math/           # Crash math helpers
+  game-math/           # CSPRNG crash math, RTP, verify helpers
   game-renderer/       # Client render stub
   wallet-ledger/       # Demo wallet / ledger helpers
   shared-types/        # Shared TS types
@@ -64,6 +65,12 @@ pnpm db:migrate:deploy
 pnpm dev:api
 ```
 
+Round engine (separate process; needs migrated Postgres):
+
+```bash
+pnpm dev:round-engine
+```
+
 Player web (auth UI):
 
 ```bash
@@ -72,28 +79,17 @@ pnpm dev:player
 
 Open http://localhost:3000 — register / login / forgot-password.
 
-## Try auth locally
+## Try rounds locally
 
-With the API on `:3001`:
+With the API on `:3001` (and optionally `pnpm dev:round-engine` writing rounds):
 
 ```bash
-# Register
-curl -s http://localhost:3001/auth/register \
-  -H 'content-type: application/json' \
-  -d '{"email":"demo@hilball.local","password":"securePass1","displayName":"Demo"}'
-
-# Login
-curl -s http://localhost:3001/auth/login \
-  -H 'content-type: application/json' \
-  -d '{"email":"demo@hilball.local","password":"securePass1"}'
-
-# Me (replace ACCESS)
-curl -s http://localhost:3001/auth/me -H "authorization: Bearer ACCESS"
+curl -s http://localhost:3001/rounds/current
+curl -s 'http://localhost:3001/rounds/history?limit=10'
+curl -s http://localhost:3001/rounds/math-config
 ```
 
 OpenAPI: http://localhost:3001/docs
-
-Email verification and password-reset tokens are printed by the console email stub in the API logs (no SMTP required).
 
 ## Scripts
 
@@ -109,17 +105,16 @@ Email verification and password-reset tokens are printed by the console email st
 
 - `GET /health` — liveness + DB check; reports `realMoneyEnabled: false`
 - `GET /product-gates` — product gates (`realMoneyEnabled` hard-coded `false`)
-- `POST /auth/register` — create demo account + session
-- `POST /auth/login` — login
-- `POST /auth/logout` — revoke session (Bearer)
-- `POST /auth/refresh` — rotate refresh token
-- `POST /auth/password-reset/request` · `POST /auth/password-reset/confirm`
-- `POST /auth/email/verify`
-- `GET /auth/me` — current profile (Bearer)
-- `GET /auth/compliance-gates` — documented age/jurisdiction gates (not enforced yet)
+- `GET /rounds/current` — live round (public; seed hidden until crash)
+- `GET /rounds/history` — recent results with revealed proofs
+- `GET /rounds/math-config` — RTP / house-edge disclosure snapshot
+- `GET /rounds/:id` — single round
+- `POST /rounds/bets` · `POST /rounds/bets/:id/cashout` — **501 stubs** (later phases)
+- Auth routes — see Phase 2 docs
 - `GET /docs` — OpenAPI UI
 
-Session choice: short-lived JWT access tokens + opaque refresh tokens stored hashed in `sessions`. See [documentation/architecture-phase-2-auth.md](documentation/architecture-phase-2-auth.md).
+Mathematics draft: [documentation/mathematics-disclosure.md](documentation/mathematics-disclosure.md).  
+Phase 3 notes: [documentation/architecture-phase-3-rounds.md](documentation/architecture-phase-3-rounds.md).
 
 ## Real-money policy
 
