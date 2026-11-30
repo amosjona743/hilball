@@ -1,16 +1,50 @@
 /**
- * Game renderer contract + idle stub.
- * Client animation never decides money — server owns outcomes and settlements.
+ * @hilball/game-renderer
  *
- * Phase 4 mounts the 3D golden-ball / staircase scene into the stable
- * arena root defined here. Phase 5–6 player-web always renders that root
- * so the UI ship is not blocked on the renderer.
+ * Client rendering for the golden ball on a fixed endless staircase.
+ * Visuals are cosmetic only — server owns crash outcomes, cash-outs, and money.
+ *
+ * Phase 5–6 player-web mounts the arena via ARENA_MOUNT_ID; Phase 4 fills it
+ * with the R3F scene (`@hilball/game-renderer/react`).
  */
 
+export { ARENA_BRAND, type ArenaBrand } from "./brand.js";
+
+export {
+  STAIR,
+  stairStepCenter,
+  stairSurfaceAt,
+  visibleStairTransforms,
+  type StairStepTransform,
+} from "./stairs.js";
+
+export {
+  QUALITY_PRESETS,
+  suggestQualityTier,
+  prefersReducedMotion,
+  applyReducedMotion,
+  resolveQuality,
+  type QualityTier,
+  type QualitySettings,
+} from "./quality.js";
+
+export {
+  VISUAL_GROWTH_PER_SECOND,
+  progressFromMultiplierBp,
+  multiplierBpFromProgress,
+  computeArenaFrame,
+  cosmeticMultiplierAtElapsedMs,
+  assertVisualOnlyContract,
+  type ArenaVisualPhase,
+  type ArenaVisualInput,
+  type ArenaFrame,
+  type BallPose,
+  type Vec3,
+} from "./animation.js";
+
+/** Legacy stub shape kept for early Phase 1 consumers. */
 export interface RenderFrame {
-  /** Visual progress only; not authoritative for payouts. */
   elapsedMs: number;
-  /** Display multiplier (hundredths). Cosmetic until server confirms. */
   displayMultiplierBp: number;
 }
 
@@ -40,8 +74,8 @@ export interface ArenaMountOptions {
 
 /**
  * Attach a lightweight placeholder into the arena root.
- * Phase 4 replaces this with the Three.js / WebGL scene; callers may
- * invoke repeatedly — previous stub children are replaced.
+ * Prefer the R3F `ArenaCanvas` in player-web; this stub remains for
+ * non-React / degraded mounts and contract tests.
  */
 export function mountArenaStub(
   root: HTMLElement,

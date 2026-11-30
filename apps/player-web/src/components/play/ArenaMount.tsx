@@ -1,42 +1,98 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useMemo, useRef } from "react";
+import dynamic from "next/dynamic";
 import {
   ARENA_MOUNT_ATTR,
   ARENA_MOUNT_ID,
-  mountArenaStub,
+  type ArenaVisualInput,
+  type ArenaVisualPhase,
 } from "@hilball/game-renderer";
+import { RoundStatus } from "@hilball/shared-types";
 import { formatMultiplierBp } from "../../lib/format";
-import type { RoundStatus } from "@hilball/shared-types";
+
+const ArenaCanvas = dynamic(
+  () => import("@hilball/game-renderer/react").then((m) => m.ArenaCanvas),
+  {
+    ssr: false,
+    loading: () => <div className="hb-arena__mount hb-arena__mount--loading" aria-hidden />,
+  },
+);
+
+function phaseFromStatus(status: RoundStatus | null): ArenaVisualPhase {
+  if (!status) return "idle";
+  switch (status) {
+    case RoundStatus.BETTING_OPEN:
+    case RoundStatus.BETTING_CLOSED:
+      return "countdown";
+    case RoundStatus.RUNNING:
+      return "running";
+    case RoundStatus.CRASHED:
+    case RoundStatus.SETTLEMENT:
+      return "crashed";
+    case RoundStatus.RESULTS:
+    case RoundStatus.SETTLED:
+      return "results";
+    default:
+      return "idle";
+  }
+}
 
 /**
- * Stable mount point for the Phase 4 3D renderer.
- * Ships a visual stub so Phase 5–6 UI is not blocked on the arena.
+ * Stable mount point for the Phase 4 3D renderer inside the Phase 5–6 play shell.
+ * Visual only — server owns outcomes and money.
  */
 export function ArenaMount({
   roundId,
   status,
   displayMultiplierBp,
+  crashMultiplierBp,
+  startedAt,
+  crashedAt,
 }: {
   roundId: string | null;
   status: RoundStatus | null;
   displayMultiplierBp: number;
+  crashMultiplierBp: number | null;
+  startedAt: string | null;
+  crashedAt: string | null;
 }) {
-  const rootRef = useRef<HTMLDivElement>(null);
+  const crashStartedMs = useRef<number | null>(null);
+  const phase = phaseFromStatus(status);
 
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root) return;
-    const reducedMotion =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const handle = mountArenaStub(root, {
-      roundId,
-      displayMultiplierBp,
-      reducedMotion,
-    });
-    return () => handle.dispose();
-  }, [roundId, displayMultiplierBp]);
+  if (phase === "crashed" || phase === "results") {
+    if (crashStartedMs.current == null) {
+      crashStartedMs.current = crashedAt ? Date.parse(crashedAt) : Date.now();
+    }
+  } else {
+    crashStartedMs.current = null;
+  }
+
+  const getInput = useCallback((): ArenaVisualInput => {
+    const now = Date.now();
+    const startedMs = startedAt ? Date.parse(startedAt) : null;
+    const elapsedMs =
+      startedMs != null && Number.isFinite(startedMs) ? Math.max(0, now - startedMs) : 0;
+    const crashElapsedSec =
+      crashStartedMs.current != null
+        ? Math.max(0, (now - crashStartedMs.current) / 1000)
+        : 0;
+
+    return {
+      phase,
+      multiplierBp: displayMultiplierBp,
+      crashMultiplierBp:
+        phase === "crashed" || phase === "results" ? crashMultiplierBp : null,
+      elapsedMs,
+      crashElapsedSec,
+      bounceEnabled: true,
+    };
+  }, [phase, displayMultiplierBp, crashMultiplierBp, startedAt]);
+
+  const note = useMemo(() => {
+    if (!roundId) return "Arena ready · waiting for round";
+    return "Visual only · server owns outcomes";
+  }, [roundId]);
 
   return (
     <section className="hb-arena" aria-label="Game arena">
@@ -45,14 +101,15 @@ export function ArenaMount({
         <strong className="hb-arena__mult" aria-live="polite">
           {formatMultiplierBp(displayMultiplierBp)}
         </strong>
-        <span className="hb-arena__note">Visual only · server owns outcomes</span>
+        <span className="hb-arena__note">{note}</span>
       </div>
       <div
         id={ARENA_MOUNT_ID}
-        ref={rootRef}
         className="hb-arena__mount"
-        {...{ [ARENA_MOUNT_ATTR]: "ready" }}
-      />
+        {...{ [ARENA_MOUNT_ATTR]: "r3f" }}
+      >
+        <ArenaCanvas getInput={getInput} style={{ minHeight: "100%", height: "100%" }} />
+      </div>
     </section>
   );
 }

@@ -275,6 +275,9 @@ export function PlayScreen() {
         roundId={round?.id ?? null}
         status={round?.status ?? null}
         displayMultiplierBp={displayMultiplierBp}
+        crashMultiplierBp={round?.crashMultiplierBp ?? null}
+        startedAt={round?.startedAt ?? null}
+        crashedAt={round?.crashedAt ?? null}
       />
       <div className="hb-play__bets">
         <BetPanel

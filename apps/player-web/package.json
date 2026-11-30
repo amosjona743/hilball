@@ -16,9 +16,12 @@
     "@hilball/shared-types": "workspace:*",
     "@hilball/ui": "workspace:*",
     "@hilball/validation": "workspace:*",
+    "@react-three/drei": "^10.0.6",
+    "@react-three/fiber": "^9.1.2",
     "next": "^15.1.6",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "three": "^0.172.0"
   },
   "devDependencies": {
     "@types/node": "^22.10.7",

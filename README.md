@@ -2,7 +2,7 @@
 
 **One Ball. Endless Momentum.**
 
-Mobile-first real-time multiplayer crash game platform. Phases 1–3 cover auth, rounds, and crash math; Phase 5–6 adds the mobile play screen and dual betting panels; Phase 7 adds an idempotent demo wallet ledger and settlement worker; Phases 8–9 add authenticated WebSocket round sync and an isolated FREE DEMO / VIRTUAL CREDITS API path; Phases 10–12 add player history, admin RBAC, responsible gaming, and a disabled payment abstraction; Phases 13–15 add expanded tests plus staging/security/readiness documentation. **Not real-money ready.**
+Mobile-first real-time multiplayer crash game platform. Phases 1–3 cover auth, rounds, and crash math; Phase 4 adds the client 3D golden-ball arena (visual only); Phase 5–6 adds the mobile play screen and dual betting panels; Phase 7 adds an idempotent demo wallet ledger and settlement worker; Phases 8–9 add authenticated WebSocket round sync and an isolated FREE DEMO / VIRTUAL CREDITS API path; Phases 10–12 add player history, admin RBAC, responsible gaming, and a disabled payment abstraction; Phases 13–15 add expanded tests plus staging/security/readiness documentation. **Not real-money ready.**
 
 ## Status
 
@@ -18,14 +18,14 @@ Mobile-first real-time multiplayer crash game platform. Phases 1–3 cover auth,
 
 ```
 apps/
-  player-web/          # Next.js player client (auth, /play dual bets, history, RG)
+  player-web/          # Next.js player client (auth, /play dual bets + 3D arena, history, RG)
   admin-web/           # Next.js admin console (RBAC shell)
   api/                 # NestJS API + auth + rounds + DEMO wallet/bets + WS + admin + RG
   round-engine/        # Round lifecycle + Redis broadcast (honors pause)
   settlement-worker/   # Idempotent demo settlement worker
 packages/
   game-math/           # CSPRNG crash math, RTP, verify helpers
-  game-renderer/       # Client render stub
+  game-renderer/       # R3F gold ball + staircase (visual only)
   wallet-ledger/       # Double-entry demo ledger + DemoWalletPort
   payments/            # Payment provider abstraction (DISABLED)
   shared-types/        # Shared TS types (WS + wallet DTOs)
@@ -96,7 +96,7 @@ Admin web (RBAC shell on :3002):
 pnpm dev:admin
 ```
 
-Open http://localhost:3000 — register / login, then `/play` for dual bets, plus history / responsible-gaming.  
+Open http://localhost:3000 — register / login, then `/play` for the 3D arena + dual bets, plus history / responsible-gaming.  
 Open http://localhost:3002 — admin login (bootstrap via `ADMIN_BOOTSTRAP_*` in non-prod).
 
 ## Try rounds locally
@@ -141,6 +141,7 @@ OpenAPI: http://localhost:3001/docs
 
 Mathematics draft: [documentation/mathematics-disclosure.md](documentation/mathematics-disclosure.md).  
 Phase 3 notes: [documentation/architecture-phase-3-rounds.md](documentation/architecture-phase-3-rounds.md).  
+Phase 4 renderer: [documentation/architecture-phase-4-renderer.md](documentation/architecture-phase-4-renderer.md).  
 Phase 5–6 play UI: [documentation/architecture-phase-5-6-player-ui.md](documentation/architecture-phase-5-6-player-ui.md).  
 Phase 7 notes: [documentation/architecture-phase-7-wallet.md](documentation/architecture-phase-7-wallet.md).  
 Phase 8–9 WS + FREE DEMO: [documentation/architecture-phase-8-9-ws-demo.md](documentation/architecture-phase-8-9-ws-demo.md).  
