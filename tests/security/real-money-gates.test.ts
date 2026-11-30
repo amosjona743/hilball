@@ -16,6 +16,7 @@ describe("security — real-money hard gates", () => {
       JWT_ACCESS_SECRET: "prod-secret-at-least-32-characters!!",
     });
     assert.equal(config.realMoneyEnabled, false);
+    assert.equal(config.paymentsEnabled, false);
   });
 
   it("blocks REAL wallet ledger operations", () => {
