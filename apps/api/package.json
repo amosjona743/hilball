@@ -1,8 +1,8 @@
 {
   "name": "@hilball/api",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "HILBALL NestJS API — health, DB access, Phase 1 skeleton.",
+  "description": "HILBALL NestJS API — health, auth, Prisma.",
   "scripts": {
     "build": "nest build",
     "dev": "nest start --watch",
@@ -26,6 +26,7 @@
     "@nestjs/common": "^11.0.7",
     "@nestjs/core": "^11.0.7",
     "@nestjs/platform-express": "^11.0.7",
+    "@nestjs/swagger": "^11.0.3",
     "@prisma/client": "^6.3.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1"

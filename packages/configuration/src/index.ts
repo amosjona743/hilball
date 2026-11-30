@@ -8,9 +8,17 @@ export interface HilballConfig {
   databaseUrl: string;
   redisUrl: string;
   apiPort: number;
-  /** Always false in Phase 1. */
+  /** Always false until licences / certification / providers. */
   realMoneyEnabled: false;
   demoPlayEnabled: boolean;
+  /** HS256 secret for short-lived JWT access tokens. */
+  jwtAccessSecret: string;
+  /** Refresh session lifetime in days. */
+  sessionTtlDays: number;
+  /** Public player-web origin for CORS / cookie context. */
+  playerWebOrigin: string;
+  /** When true, auth cookies use Secure flag. */
+  cookieSecure: boolean;
 }
 
 function requireEnv(name: string, fallback?: string): string {
@@ -30,5 +38,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): HilballConfig 
     apiPort: Number(env.API_PORT ?? env.PORT ?? 3001),
     realMoneyEnabled: false,
     demoPlayEnabled: (env.DEMO_PLAY_ENABLED ?? "true") === "true",
+    jwtAccessSecret: requireEnv(
+      "JWT_ACCESS_SECRET",
+      nodeEnv === "production" ? undefined : "dev-only-jwt-access-secret-change-me",
+    ),
+    sessionTtlDays: Number(env.SESSION_TTL_DAYS ?? 14),
+    playerWebOrigin: requireEnv("PLAYER_WEB_ORIGIN", "http://localhost:3000"),
+    cookieSecure: (env.COOKIE_SECURE ?? (nodeEnv === "production" ? "true" : "false")) === "true",
   };
 }

@@ -38,6 +38,10 @@ services:
       API_PORT: "3001"
       DEMO_PLAY_ENABLED: "true"
       REAL_MONEY_ENABLED: "false"
+      JWT_ACCESS_SECRET: dev-only-jwt-access-secret-change-me
+      SESSION_TTL_DAYS: "14"
+      COOKIE_SECURE: "false"
+      PLAYER_WEB_ORIGIN: http://localhost:3000
     ports:
       - "3001:3001"
     depends_on:

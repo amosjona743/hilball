@@ -79,3 +79,39 @@ export interface ProductGates {
   realMoneyEnabled: false;
   demoPlayEnabled: boolean;
 }
+
+/** Public player profile returned by auth endpoints. */
+export interface PublicUser {
+  id: string;
+  email: string;
+  displayName: string | null;
+  emailVerified: boolean;
+  phoneVerified: boolean;
+  isDemoAccount: boolean;
+  jurisdiction: string | null;
+  dateOfBirth: string | null;
+  twoFactorEnabled: boolean;
+  createdAt: string;
+}
+
+export interface AuthTokens {
+  accessToken: string;
+  refreshToken: string;
+  accessTokenExpiresAt: string;
+  tokenType: "Bearer";
+}
+
+export interface AuthSessionResponse {
+  user: PublicUser;
+  tokens: AuthTokens;
+}
+
+/**
+ * Age / jurisdiction enforcement gates (documented, not fully enforced in Phase 2).
+ * Profile stores dateOfBirth + jurisdiction; KYC/IDV and geo-blocking come later.
+ */
+export interface ComplianceProfileGates {
+  ageEnforcementEnabled: false;
+  jurisdictionEnforcementEnabled: false;
+  kycRequiredForRealMoney: true;
+}
