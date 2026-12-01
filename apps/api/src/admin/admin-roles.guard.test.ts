@@ -7,6 +7,9 @@ describe("admin RBAC matrix", () => {
     assert.equal(adminHasPermission(AdminRole.SUPER_ADMIN, "rounds:pause"), true);
     assert.equal(adminHasPermission(AdminRole.SUPER_ADMIN, "finance:read"), true);
     assert.equal(adminHasPermission(AdminRole.SUPER_ADMIN, "compliance:write"), true);
+    assert.equal(adminHasPermission(AdminRole.SUPER_ADMIN, "users:read"), true);
+    assert.equal(adminHasPermission(AdminRole.SUPER_ADMIN, "audit:read"), true);
+    assert.equal(adminHasPermission(AdminRole.SUPER_ADMIN, "health:read"), true);
   });
 
   it("restricts FINANCE_READ from pausing rounds", () => {

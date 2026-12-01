@@ -68,7 +68,38 @@ enum AuditAction {
   RG_LIMITS_UPDATED
   SELF_EXCLUSION_SET
   PAYMENT_ATTEMPT_BLOCKED
+  SUPPORT_TICKET_CREATED
+  SUPPORT_TICKET_UPDATED
+  KYC_STATUS_UPDATED
+  SETTINGS_UPDATED
   SYSTEM
+}
+
+/// KYC / identity verification status. Real-money IDV is not activated.
+enum KycStatus {
+  NOT_STARTED
+  PENDING_REVIEW
+  VERIFIED
+  REJECTED
+  /// Demo accounts are not required to complete real-money KYC.
+  NOT_REQUIRED_DEMO
+}
+
+enum SupportTicketStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING_PLAYER
+  RESOLVED
+  CLOSED
+}
+
+enum SupportTicketCategory {
+  ACCOUNT
+  WALLET
+  BETTING
+  TECHNICAL
+  RG
+  OTHER
 }
 
 enum AdminRole {
@@ -107,6 +138,10 @@ model User {
   isDemoAccount    Boolean   @default(true)
   /// 2FA scaffold — full UI/provider integration is out of scope for Phase 2.
   twoFactorEnabled Boolean   @default(false)
+  /// KYC / IDV status. Vendor enforcement stays outstanding; no fake approvals for real money.
+  kycStatus        KycStatus @default(NOT_REQUIRED_DEMO)
+  kycUpdatedAt     DateTime?
+  kycNotes         String?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
@@ -116,8 +151,10 @@ model User {
   sessions                  Session[]
   verificationTokens        VerificationToken[]
   responsibleGamingSettings ResponsibleGamingSettings?
+  supportTickets            SupportTicket[]
 
   @@index([isDemoAccount])
+  @@index([kycStatus])
   @@map("users")
 }
 
@@ -367,4 +404,41 @@ model AuditLog {
   @@index([action, createdAt])
   @@index([entityType, entityId])
   @@map("audit_logs")
+}
+
+/// Player support tickets (admin + player surfaces). No money mutation from ticket actions.
+model SupportTicket {
+  id           String                @id @default(cuid())
+  userId       String
+  subject      String
+  category     SupportTicketCategory @default(OTHER)
+  status       SupportTicketStatus   @default(OPEN)
+  /// Optional admin assignee (AdminUser id — not a FK to keep admin/player DBs loosely coupled).
+  assignedAdminId String?
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+  closedAt     DateTime?
+
+  user     User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages SupportTicketMessage[]
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+  @@map("support_tickets")
+}
+
+model SupportTicketMessage {
+  id              String   @id @default(cuid())
+  ticketId        String
+  /// Player user id when the message is from the player; null for admin replies.
+  authorUserId    String?
+  /// Admin user id when the message is from an admin; null for player messages.
+  authorAdminId   String?
+  body            String
+  createdAt       DateTime @default(now())
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId, createdAt])
+  @@map("support_ticket_messages")
 }

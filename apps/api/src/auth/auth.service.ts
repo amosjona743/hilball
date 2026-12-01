@@ -21,7 +21,13 @@ import {
   validatePasswordResetRequestInput,
   validateRegisterInput,
 } from "@hilball/validation";
-import { AuditAction, LedgerEntryType, VerificationPurpose, WalletMode } from "@prisma/client";
+import {
+  AuditAction,
+  KycStatus,
+  LedgerEntryType,
+  VerificationPurpose,
+  WalletMode,
+} from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { EMAIL_PROVIDER, type EmailProvider } from "../notifications/email.provider";
 import type { RequestMeta } from "./auth.types";
@@ -58,6 +64,7 @@ export class AuthService {
         dateOfBirth: input.dateOfBirth ? new Date(input.dateOfBirth) : null,
         jurisdiction: input.jurisdiction ?? null,
         isDemoAccount: true,
+        kycStatus: KycStatus.NOT_REQUIRED_DEMO,
         wallets: {
           create: {
             mode: WalletMode.DEMO,

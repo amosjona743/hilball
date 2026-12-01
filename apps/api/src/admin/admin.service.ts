@@ -16,23 +16,52 @@ import {
 import {
   ADMIN_ROLE_PERMISSIONS,
   AdminRole,
+  GGR_DEFINITION,
   ROUNDS_PAUSED_CONFIG_KEY,
   type AdminAuthSessionResponse,
+  type AdminFinanceReport,
+  type AdminOverviewStats,
   type PublicAdminUser,
   type RoundPublic,
   type RoundsPauseState,
 } from "@hilball/shared-types";
-import { validateAdminLoginInput, validateRoundsPauseInput } from "@hilball/validation";
-import { AuditAction, AdminRole as PrismaAdminRole, WalletMode } from "@prisma/client";
+import {
+  validateAdminKycUpdateInput,
+  validateAdminLoginInput,
+  validateAdminSupportTicketUpdateInput,
+  validateRoundsPauseInput,
+} from "@hilball/validation";
+import {
+  AuditAction,
+  AdminRole as PrismaAdminRole,
+  KycStatus,
+  SupportTicketCategory,
+  SupportTicketStatus,
+  WalletMode,
+} from "@prisma/client";
+import { AccountsService } from "../accounts/accounts.service";
+import { AuditService } from "../audit/audit.service";
+import { HealthService } from "../health/health.service";
+import { LedgerService } from "../ledger/ledger.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { toRoundPublic } from "../rounds/rounds.mapper";
+import { SettlementContractsService } from "../settlement/settlement.contracts";
+import { SupportService } from "../support/support.service";
 import type { AdminRequestMeta } from "./admin.types";
 
 @Injectable()
 export class AdminService implements OnModuleInit {
   private readonly logger = new Logger(AdminService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly accounts: AccountsService,
+    private readonly audit: AuditService,
+    private readonly ledger: LedgerService,
+    private readonly support: SupportService,
+    private readonly settlement: SettlementContractsService,
+    private readonly health: HealthService,
+  ) {}
 
   async onModuleInit(): Promise<void> {
     await this.bootstrapAdminIfNeeded();
@@ -65,13 +94,11 @@ export class AdminService implements OnModuleInit {
         where: { id: session.id },
         data: { revokedAt: new Date() },
       });
-      await this.prisma.auditLog.create({
-        data: {
-          action: AuditAction.ADMIN_LOGOUT,
-          entityType: "admin_session",
-          entityId: session.id,
-          payload: { adminUserId },
-        },
+      await this.audit.append({
+        action: AuditAction.ADMIN_LOGOUT,
+        entityType: "admin_session",
+        entityId: session.id,
+        payload: { adminUserId },
       });
     }
     return { ok: true };
@@ -83,6 +110,33 @@ export class AdminService implements OnModuleInit {
       throw new UnauthorizedException("Admin not found");
     }
     return toPublicAdmin(admin);
+  }
+
+  async getOverview(): Promise<AdminOverviewStats> {
+    const pause = await this.getPauseState();
+    const [userCount, demoWalletCount, realWalletCount, openBetCount, roundCount, openSupportTicketCount, pendingKycCount] =
+      await Promise.all([
+        this.accounts.countUsers(),
+        this.ledger.countDemoWallets(),
+        this.ledger.countRealWallets(),
+        this.ledger.countOpenBets(),
+        this.prisma.round.count(),
+        this.support.countOpen(),
+        this.accounts.countPendingKyc(),
+      ]);
+
+    return {
+      realMoneyEnabled: false,
+      paymentsEnabled: false,
+      userCount,
+      demoWalletCount,
+      realWalletCount,
+      openBetCount,
+      roundCount,
+      openSupportTicketCount,
+      pendingKycCount,
+      roundsPaused: pause.paused,
+    };
   }
 
   async listRounds(limit = 50): Promise<RoundPublic[]> {
@@ -102,10 +156,7 @@ export class AdminService implements OnModuleInit {
     return parsePauseState(row?.value ?? null, row?.updatedAt ?? null);
   }
 
-  async setPauseState(
-    adminUserId: string,
-    raw: unknown,
-  ): Promise<RoundsPauseState> {
+  async setPauseState(adminUserId: string, raw: unknown): Promise<RoundsPauseState> {
     const parsed = validateRoundsPauseInput(raw);
     if (!parsed.ok) {
       throw new BadRequestException({ message: "Validation failed", errors: parsed.errors });
@@ -125,13 +176,11 @@ export class AdminService implements OnModuleInit {
       update: { value },
     });
 
-    await this.prisma.auditLog.create({
-      data: {
-        action: parsed.value.paused ? AuditAction.ROUNDS_PAUSED : AuditAction.ROUNDS_RESUMED,
-        entityType: "game_config",
-        entityId: ROUNDS_PAUSED_CONFIG_KEY,
-        payload: value,
-      },
+    await this.audit.append({
+      action: parsed.value.paused ? AuditAction.ROUNDS_PAUSED : AuditAction.ROUNDS_RESUMED,
+      entityType: "game_config",
+      entityId: ROUNDS_PAUSED_CONFIG_KEY,
+      payload: value,
     });
 
     return {
@@ -183,13 +232,16 @@ export class AdminService implements OnModuleInit {
     });
 
     const realWalletCount = await this.prisma.wallet.count({ where: { mode: WalletMode.REAL } });
+    const report = await this.ledger.getFinanceReport();
 
     return {
       realMoneyEnabled: false as const,
       paymentsEnabled: false as const,
       note: "Finance read is DEMO-only. Real-money wallets are not operational.",
+      ggrDefinition: GGR_DEFINITION,
       demoTotals: [...byCurrency.values()],
       realWalletCount,
+      report,
       recentDemoLedger: recentLedger.map((e) => ({
         id: e.id,
         type: e.type,
@@ -200,6 +252,10 @@ export class AdminService implements OnModuleInit {
         createdAt: e.createdAt.toISOString(),
       })),
     };
+  }
+
+  async getFinanceReport(): Promise<AdminFinanceReport> {
+    return this.ledger.getFinanceReport();
   }
 
   async listComplianceSnapshot(limit = 50) {
@@ -227,6 +283,182 @@ export class AdminService implements OnModuleInit {
       monthlyLossLimitMinor: row.monthlyLossLimitMinor,
       updatedAt: row.updatedAt.toISOString(),
     }));
+  }
+
+  listUsers(limit?: number) {
+    return this.accounts.listUsers(limit);
+  }
+
+  getUser(userId: string) {
+    return this.accounts.getUser(userId);
+  }
+
+  listKyc(limit?: number, status?: string) {
+    const parsed =
+      status && Object.values(KycStatus).includes(status as KycStatus)
+        ? (status as KycStatus)
+        : undefined;
+    return this.accounts.listKyc(limit, parsed);
+  }
+
+  async updateKyc(adminUserId: string, userId: string, raw: unknown) {
+    const parsed = validateAdminKycUpdateInput(raw);
+    if (!parsed.ok) {
+      throw new BadRequestException({ message: "Validation failed", errors: parsed.errors });
+    }
+    const result = await this.accounts.updateKycStatus(userId, {
+      status: parsed.value.status as KycStatus,
+      notes: parsed.value.notes,
+    });
+    await this.audit.append({
+      action: AuditAction.KYC_STATUS_UPDATED,
+      entityType: "user",
+      entityId: userId,
+      payload: {
+        adminUserId,
+        status: parsed.value.status,
+        notes: parsed.value.notes ?? null,
+        realMoneyEnabled: false,
+        note: "KYC status notes do not enable real-money play or payments.",
+      },
+    });
+    return result;
+  }
+
+  listWallets(limit?: number) {
+    return this.ledger.listWallets(limit);
+  }
+
+  listLedger(limit?: number) {
+    return this.ledger.listLedgerEntries(limit);
+  }
+
+  listDepositWithdrawalRecords(limit?: number) {
+    return this.ledger.listDepositWithdrawalRecords(limit);
+  }
+
+  listBets(limit?: number) {
+    return this.ledger.listBets(limit);
+  }
+
+  listSupportTickets(limit?: number, status?: string) {
+    const parsed =
+      status && Object.values(SupportTicketStatus).includes(status as SupportTicketStatus)
+        ? (status as SupportTicketStatus)
+        : undefined;
+    return this.support.listTickets(limit, parsed);
+  }
+
+  getSupportTicket(ticketId: string) {
+    return this.support.getTicket(ticketId);
+  }
+
+  async updateSupportTicket(adminUserId: string, ticketId: string, raw: unknown) {
+    const parsed = validateAdminSupportTicketUpdateInput(raw);
+    if (!parsed.ok) {
+      throw new BadRequestException({ message: "Validation failed", errors: parsed.errors });
+    }
+    return this.support.updateTicketByAdmin(ticketId, adminUserId, {
+      status: parsed.value.status as SupportTicketStatus | undefined,
+      assignedAdminId: parsed.value.assignedAdminId,
+      replyBody: parsed.value.replyBody,
+    });
+  }
+
+  /** Seed helper for empty support queues in non-production — creates a ticket for an existing user. */
+  async createSupportTicketForUser(
+    userId: string,
+    input: { subject: string; category: SupportTicketCategory; body: string },
+  ) {
+    return this.support.createTicketForUser(userId, input);
+  }
+
+  listAudit(limit?: number, action?: string) {
+    const parsed =
+      action && Object.values(AuditAction).includes(action as AuditAction)
+        ? (action as AuditAction)
+        : undefined;
+    return this.audit.list(limit, parsed);
+  }
+
+  async getHealth() {
+    const base = await this.health.check();
+    return {
+      ...base,
+      contracts: {
+        ledger: this.ledger.getContract(),
+        roundTiming: this.settlement.getRoundTimingContract(),
+        settlement: this.settlement.getSettlementContract(),
+        adminOutcomeMutation: this.settlement.assertAdminCannotMutateOutcomes(),
+      },
+    };
+  }
+
+  async getSettings() {
+    const pause = await this.getPauseState();
+    return {
+      realMoneyEnabled: false as const,
+      paymentsEnabled: false as const,
+      demoPlayEnabled: true as const,
+      roundsPaused: pause,
+      authorizedKeys: ["rounds.paused"] as const,
+      forbidden: {
+        pickWinners: false,
+        alterActiveRoundResults: false,
+        silentBalanceMutation: false,
+      },
+      note: "Only authorized operational settings are editable. Crash outcomes and balances cannot be silently changed from admin.",
+      contracts: {
+        roundTiming: this.settlement.getRoundTimingContract(),
+        settlement: this.settlement.getSettlementContract(),
+        ledger: this.ledger.getContract(),
+      },
+    };
+  }
+
+  /**
+   * Authorized settings write — currently only rounds.paused (delegates to setPauseState).
+   * Rejects any attempt to write crash outcomes or balance adjustments.
+   */
+  async updateSettings(adminUserId: string, raw: unknown) {
+    if (!raw || typeof raw !== "object") {
+      throw new BadRequestException({ message: "Validation failed", errors: ["body must be an object"] });
+    }
+    const body = raw as Record<string, unknown>;
+    if (body.crashMultiplierBp !== undefined || body.serverSeed !== undefined) {
+      throw new BadRequestException({
+        message: "Forbidden setting",
+        errors: ["Admins cannot alter round outcomes or seeds"],
+      });
+    }
+    if (body.balanceAdjustment !== undefined || body.availableMinor !== undefined) {
+      throw new BadRequestException({
+        message: "Forbidden setting",
+        errors: ["Admins cannot silently mutate balances"],
+      });
+    }
+    if (body.roundsPaused === undefined || typeof body.roundsPaused !== "object") {
+      throw new BadRequestException({
+        message: "Validation failed",
+        errors: ["Only roundsPaused is an authorized writable setting"],
+      });
+    }
+    const pause = await this.setPauseState(adminUserId, body.roundsPaused);
+    await this.audit.append({
+      action: AuditAction.SETTINGS_UPDATED,
+      entityType: "game_config",
+      entityId: ROUNDS_PAUSED_CONFIG_KEY,
+      payload: {
+        adminUserId,
+        roundsPaused: {
+          paused: pause.paused,
+          updatedAt: pause.updatedAt,
+          updatedByAdminId: pause.updatedByAdminId,
+          reason: pause.reason,
+        },
+      },
+    });
+    return this.getSettings();
   }
 
   private async bootstrapAdminIfNeeded(): Promise<void> {
@@ -281,13 +513,11 @@ export class AdminService implements OnModuleInit {
       },
     });
 
-    await this.prisma.auditLog.create({
-      data: {
-        action: auditAction,
-        entityType: "admin_session",
-        entityId: session.id,
-        payload: { adminUserId: admin.id, role: admin.role },
-      },
+    await this.audit.append({
+      action: auditAction,
+      entityType: "admin_session",
+      entityId: session.id,
+      payload: { adminUserId: admin.id, role: admin.role },
     });
 
     const role = admin.role as AdminRole;
