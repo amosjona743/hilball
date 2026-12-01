@@ -2,21 +2,91 @@
 
 import { useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
+import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from "three";
 import { ARENA_BRAND } from "../brand.js";
-import { STAIR, visibleStairTransforms } from "../stairs.js";
+import {
+  STAIR,
+  stairPitchRad,
+  stairSlopeLength,
+  stairStepCenter,
+  visibleStairTransforms,
+} from "../stairs.js";
 
 export interface StaircaseProps {
   /** Fractional stair progress used to recycle the fixed endless window. */
   progress?: number;
   getProgress?: () => number;
   stairCount?: number;
-  /** Extra gold lip rails (medium+). */
+  /** Extra architectural detail (rails, stringers, wear maps). */
   detailLips?: boolean;
+}
+
+function createStoneMaps(): { map: CanvasTexture; roughnessMap: CanvasTexture } | null {
+  if (typeof document === "undefined") return null;
+  const size = 256;
+  const color = document.createElement("canvas");
+  color.width = color.height = size;
+  const rough = document.createElement("canvas");
+  rough.width = rough.height = size;
+  const cctx = color.getContext("2d");
+  const rctx = rough.getContext("2d");
+  if (!cctx || !rctx) return null;
+
+  cctx.fillStyle = "#141922";
+  cctx.fillRect(0, 0, size, size);
+  rctx.fillStyle = "#9a9a9a";
+  rctx.fillRect(0, 0, size, size);
+
+  for (let i = 0; i < 5200; i += 1) {
+    const x = Math.random() * size;
+    const y = Math.random() * size;
+    const w = 1 + Math.random() * 2.4;
+    const h = 1 + Math.random() * 2.4;
+    const shade = 12 + Math.floor(Math.random() * 38);
+    const cool = shade + Math.floor(Math.random() * 10);
+    cctx.fillStyle = `rgba(${shade}, ${shade + 4}, ${cool}, ${0.05 + Math.random() * 0.12})`;
+    cctx.fillRect(x, y, w, h);
+    const rv = 90 + Math.floor(Math.random() * 90);
+    rctx.fillStyle = `rgb(${rv},${rv},${rv})`;
+    rctx.fillRect(x, y, w, h);
+  }
+
+  // Soft wear streaks near tread edges.
+  for (let i = 0; i < 40; i += 1) {
+    const y = 8 + Math.random() * (size - 16);
+    cctx.strokeStyle = `rgba(70, 78, 92, ${0.08 + Math.random() * 0.1})`;
+    cctx.lineWidth = 1 + Math.random() * 2;
+    cctx.beginPath();
+    cctx.moveTo(0, y);
+    cctx.lineTo(size, y + (Math.random() - 0.5) * 6);
+    cctx.stroke();
+  }
+
+  // Sparse brass flecks — black/gold identity without neon.
+  for (let i = 0; i < 90; i += 1) {
+    cctx.fillStyle = `rgba(180, 150, 60, ${0.04 + Math.random() * 0.07})`;
+    cctx.fillRect(Math.random() * size, Math.random() * size, 1, 1);
+  }
+
+  const map = new CanvasTexture(color);
+  map.colorSpace = SRGBColorSpace;
+  map.wrapS = map.wrapT = RepeatWrapping;
+  map.repeat.set(2.2, 1.1);
+  map.anisotropy = 4;
+
+  const roughnessMap = new CanvasTexture(rough);
+  roughnessMap.wrapS = roughnessMap.wrapT = RepeatWrapping;
+  roughnessMap.repeat.set(2.2, 1.1);
+  roughnessMap.anisotropy = 4;
+
+  return { map, roughnessMap };
 }
 
 /**
  * Fixed staircase: steps never move in world space; we only redraw the window
  * around the ball so the descent reads as endless.
+ *
+ * Visuals: stone tread + riser, brass nosing, continuous stringers, handrails.
  */
 export function Staircase({
   progress = 0,
@@ -43,86 +113,198 @@ export function Staircase({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [version, stairCount]);
 
-  const lipCount = detailLips ? Math.min(steps.length, 12) : Math.min(steps.length, 6);
+  const maps = useMemo(() => createStoneMaps(), []);
+
+  const treadMaterial = useMemo(() => {
+    const props = {
+      color: ARENA_BRAND.stair,
+      map: maps?.map,
+      roughnessMap: maps?.roughnessMap,
+      metalness: 0.18,
+      roughness: 0.62,
+      envMapIntensity: 0.45,
+      clearcoat: 0.22,
+      clearcoatRoughness: 0.55,
+    };
+    return props;
+  }, [maps]);
+
+  const riserMaterial = useMemo(
+    () => ({
+      color: ARENA_BRAND.stairEdge,
+      metalness: 0.12,
+      roughness: 0.78,
+      envMapIntensity: 0.28,
+    }),
+    [],
+  );
+
+  const brassMaterial = useMemo(
+    () => ({
+      color: ARENA_BRAND.stairMetal,
+      metalness: 0.92,
+      roughness: 0.34,
+      envMapIntensity: 0.95,
+      emissive: ARENA_BRAND.goldDeep,
+      emissiveIntensity: 0.045,
+    }),
+    [],
+  );
+
+  const stringerMaterial = useMemo(
+    () => ({
+      color: ARENA_BRAND.stairEdge,
+      metalness: 0.35,
+      roughness: 0.55,
+      envMapIntensity: 0.4,
+    }),
+    [],
+  );
+
+  const pitch = stairPitchRad();
+  const windowStart = steps[0]?.index ?? 0;
+  const windowEnd = steps[steps.length - 1]?.index ?? 0;
+  const spanSteps = Math.max(1, windowEnd - windowStart + 1);
+  const slopeLen = stairSlopeLength(spanSteps);
+  const mid = stairStepCenter(windowStart + (spanSteps - 1) / 2);
+  // Stringer sits along the outer edge, aligned to the descent slope.
+  const stringerY = mid.y - STAIR.rise * 0.15;
+  const stringerZ = mid.z;
+  const railDetail = detailLips;
+  const postEvery = 2;
 
   return (
     <group>
-      {steps.map((step) => (
+      {steps.map((step) => {
+        const { x, y, z } = step.position;
+        const treadTop = y + STAIR.rise * 0.5;
+        const treadY = treadTop - STAIR.treadThickness * 0.5;
+        const treadZ = z + STAIR.nosing * 0.35;
+        const riserZ = z - STAIR.depth * 0.5 + STAIR.riserThickness * 0.5;
+        return (
+          <group key={step.index}>
+            {/* Tread slab with front nosing overhang. */}
+            <mesh position={[x, treadY, treadZ]} castShadow receiveShadow>
+              <boxGeometry
+                args={[STAIR.width, STAIR.treadThickness, STAIR.depth + STAIR.nosing]}
+              />
+              <meshPhysicalMaterial {...treadMaterial} />
+            </mesh>
+            {/* Vertical riser under the back of the tread. */}
+            <mesh position={[x, y, riserZ]} castShadow receiveShadow>
+              <boxGeometry args={[STAIR.width * 0.995, STAIR.rise, STAIR.riserThickness]} />
+              <meshStandardMaterial {...riserMaterial} />
+            </mesh>
+            {/* Thin solid body so the step reads as masonry, not a floating plank. */}
+            <mesh position={[x, y - STAIR.rise * 0.05, z]} receiveShadow>
+              <boxGeometry args={[STAIR.width * 0.96, STAIR.rise * 0.78, STAIR.depth * 0.92]} />
+              <meshStandardMaterial
+                color={ARENA_BRAND.stairEdge}
+                metalness={0.08}
+                roughness={0.88}
+                envMapIntensity={0.2}
+              />
+            </mesh>
+            {/* Soft brass nosing — architectural, not neon. */}
+            <mesh
+              position={[x, treadTop + 0.006, z + STAIR.depth * 0.5 + STAIR.nosing * 0.15]}
+              castShadow
+            >
+              <boxGeometry args={[STAIR.width * 0.985, 0.022, 0.048]} />
+              <meshStandardMaterial {...brassMaterial} />
+            </mesh>
+            {/* Subtle edge wear strip on the tread surface. */}
+            <mesh position={[x, treadTop + 0.002, z + STAIR.depth * 0.18]} receiveShadow>
+              <boxGeometry args={[STAIR.width * 0.9, 0.004, STAIR.depth * 0.55]} />
+              <meshStandardMaterial
+                color={ARENA_BRAND.stairWear}
+                metalness={0.22}
+                roughness={0.48}
+                transparent
+                opacity={0.35}
+                envMapIntensity={0.3}
+              />
+            </mesh>
+          </group>
+        );
+      })}
+
+      {/* Continuous side stringers — reads as real architecture. */}
+      {([-1, 1] as const).map((side) => (
         <mesh
-          key={step.index}
-          position={[step.position.x, step.position.y, step.position.z]}
+          key={`stringer-${side}-${windowStart}`}
+          position={[side * (STAIR.width * 0.5 + STAIR.stringerThickness * 0.35), stringerY, stringerZ]}
+          rotation={[pitch, 0, 0]}
           castShadow
           receiveShadow
         >
-          <boxGeometry args={[STAIR.width, STAIR.rise, STAIR.depth]} />
-          <meshStandardMaterial
-            color={step.index % 2 === 0 ? ARENA_BRAND.stair : ARENA_BRAND.stairEdge}
-            metalness={0.62}
-            roughness={0.38}
-            emissive={ARENA_BRAND.gold}
-            emissiveIntensity={0.02}
-            envMapIntensity={0.55}
-          />
+          <boxGeometry args={[STAIR.stringerThickness, STAIR.rise * 1.35, slopeLen * 1.02]} />
+          <meshStandardMaterial {...stringerMaterial} />
         </mesh>
       ))}
-      {steps.slice(0, lipCount).map((step) => (
-        <mesh
-          key={`lip-${step.index}`}
-          position={[
-            step.position.x,
-            step.position.y + STAIR.rise * 0.52,
-            step.position.z + STAIR.depth * 0.48,
-          ]}
-        >
-          <boxGeometry args={[STAIR.width * 0.98, 0.035, 0.045]} />
-          <meshStandardMaterial
-            color={ARENA_BRAND.gold}
-            metalness={0.95}
-            roughness={0.22}
-            emissive={ARENA_BRAND.gold}
-            emissiveIntensity={0.28}
-            envMapIntensity={1.1}
-          />
-        </mesh>
-      ))}
-      {/* Side rails — thin reflective accents for depth without clutter. */}
-      {detailLips
-        ? steps.slice(0, Math.min(steps.length, 10)).map((step) => (
-            <group key={`rails-${step.index}`}>
+
+      {/* Handrails + posts (medium+). */}
+      {railDetail
+        ? ([-1, 1] as const).map((side) => (
+            <group key={`rail-side-${side}-${windowStart}`}>
               <mesh
                 position={[
-                  step.position.x - STAIR.width * 0.48,
-                  step.position.y + STAIR.rise * 0.15,
-                  step.position.z,
+                  side * (STAIR.width * 0.5 - 0.08),
+                  stringerY + STAIR.railHeight * 0.55,
+                  stringerZ,
                 ]}
+                rotation={[pitch, 0, 0]}
+                castShadow
               >
-                <boxGeometry args={[0.04, STAIR.rise * 0.7, STAIR.depth * 0.92]} />
-                <meshStandardMaterial
-                  color={ARENA_BRAND.goldDeep}
-                  metalness={0.9}
-                  roughness={0.28}
-                  emissive={ARENA_BRAND.gold}
-                  emissiveIntensity={0.08}
-                />
+                <boxGeometry args={[0.045, 0.045, slopeLen * 1.01]} />
+                <meshStandardMaterial {...brassMaterial} />
               </mesh>
+              {/* Lower secondary rail for depth. */}
               <mesh
                 position={[
-                  step.position.x + STAIR.width * 0.48,
-                  step.position.y + STAIR.rise * 0.15,
-                  step.position.z,
+                  side * (STAIR.width * 0.5 - 0.08),
+                  stringerY + STAIR.railHeight * 0.28,
+                  stringerZ,
                 ]}
+                rotation={[pitch, 0, 0]}
               >
-                <boxGeometry args={[0.04, STAIR.rise * 0.7, STAIR.depth * 0.92]} />
+                <boxGeometry args={[0.028, 0.028, slopeLen * 1.01]} />
                 <meshStandardMaterial
                   color={ARENA_BRAND.goldDeep}
-                  metalness={0.9}
-                  roughness={0.28}
-                  emissive={ARENA_BRAND.gold}
-                  emissiveIntensity={0.08}
+                  metalness={0.88}
+                  roughness={0.4}
+                  envMapIntensity={0.7}
                 />
               </mesh>
             </group>
           ))
+        : null}
+
+      {railDetail
+        ? steps
+            .filter((_, i) => i % postEvery === 0)
+            .slice(0, Math.ceil(steps.length / postEvery))
+            .map((step) => {
+              const surfaceY = step.position.y + STAIR.rise * 0.5;
+              return (
+                <group key={`posts-${step.index}`}>
+                  {([-1, 1] as const).map((side) => (
+                    <mesh
+                      key={side}
+                      position={[
+                        side * (STAIR.width * 0.5 - 0.08),
+                        surfaceY + STAIR.railHeight * 0.5,
+                        step.position.z + STAIR.depth * 0.05,
+                      ]}
+                      castShadow
+                    >
+                      <cylinderGeometry args={[0.02, 0.024, STAIR.railHeight, 8]} />
+                      <meshStandardMaterial {...brassMaterial} />
+                    </mesh>
+                  ))}
+                </group>
+              );
+            })
         : null}
     </group>
   );

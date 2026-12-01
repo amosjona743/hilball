@@ -1,6 +1,9 @@
 /**
  * Fixed endless staircase geometry helpers (world units).
  * Stairs do not move — the ball descends while the camera follows.
+ *
+ * Visual architecture (treads / risers / nosings / rails) is layered in
+ * `Staircase.tsx`; these constants stay the ball-path contract.
  */
 
 export const STAIR = {
@@ -11,7 +14,27 @@ export const STAIR = {
   run: 1.15,
   /** Visible window of steps around the ball. */
   visibleCount: 28,
+  /** Tread slab thickness (visual only; surface Y unchanged). */
+  treadThickness: 0.11,
+  /** Front nosing overhang past the riser face. */
+  nosing: 0.07,
+  /** Vertical riser panel thickness. */
+  riserThickness: 0.07,
+  /** Side stringer thickness. */
+  stringerThickness: 0.14,
+  /** Handrail height above tread surface. */
+  railHeight: 0.72,
 } as const;
+
+/** Descent pitch in radians (rise over run). */
+export function stairPitchRad(): number {
+  return Math.atan2(STAIR.rise, STAIR.run);
+}
+
+/** Length along the stair slope for `stepCount` steps. */
+export function stairSlopeLength(stepCount: number): number {
+  return Math.max(0, stepCount) * Math.hypot(STAIR.rise, STAIR.run);
+}
 
 export interface StairStepTransform {
   index: number;

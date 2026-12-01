@@ -9,8 +9,14 @@ export const ARENA_BRAND = {
   gold: "#D4AF37",
   goldSoft: "#F5D77D",
   goldDeep: "#8A7020",
-  stair: "#181E28",
-  stairEdge: "#222A38",
+  /** Polished charcoal stone tread. */
+  stair: "#151A22",
+  /** Slightly cooler riser / stringer stone. */
+  stairEdge: "#0E1218",
+  /** Soft worn highlight on tread edges (not neon). */
+  stairWear: "#2A3342",
+  /** Brushed architectural brass for nosings / rails. */
+  stairMetal: "#B8962E",
   fog: "#080B10",
   accentDanger: "#C45C5C",
 } as const;
