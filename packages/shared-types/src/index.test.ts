@@ -61,6 +61,9 @@ describe("AdminRole permissions", () => {
     assert.equal(AdminRole.SUPER_ADMIN, "SUPER_ADMIN");
     assert.equal(adminHasPermission(AdminRole.SUPPORT_READ, "rounds:read"), true);
     assert.equal(adminHasPermission(AdminRole.SUPPORT_READ, "rounds:pause"), false);
+    assert.equal(adminHasPermission(AdminRole.SUPPORT_READ, "support:write"), true);
+    assert.equal(adminHasPermission(AdminRole.FINANCE_READ, "records:read"), true);
+    assert.equal(adminHasPermission(AdminRole.FINANCE_READ, "settings:write"), false);
   });
 });
 

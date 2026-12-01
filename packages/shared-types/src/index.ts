@@ -110,14 +110,24 @@ export enum AdminRole {
   SUPPORT_READ = "SUPPORT_READ",
 }
 
-/** Permissions derived from AdminRole (coarse shell RBAC). */
+/** Permissions derived from AdminRole (Phase 6 admin console RBAC). */
 export type AdminPermission =
   | "rounds:read"
   | "rounds:pause"
   | "finance:read"
   | "compliance:read"
   | "compliance:write"
-  | "admins:manage";
+  | "admins:manage"
+  | "users:read"
+  | "kyc:read"
+  | "kyc:write"
+  | "records:read"
+  | "support:read"
+  | "support:write"
+  | "audit:read"
+  | "settings:read"
+  | "settings:write"
+  | "health:read";
 
 export const ADMIN_ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
   [AdminRole.SUPER_ADMIN]: [
@@ -127,12 +137,86 @@ export const ADMIN_ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[
     "compliance:read",
     "compliance:write",
     "admins:manage",
+    "users:read",
+    "kyc:read",
+    "kyc:write",
+    "records:read",
+    "support:read",
+    "support:write",
+    "audit:read",
+    "settings:read",
+    "settings:write",
+    "health:read",
   ],
-  [AdminRole.OPERATIONS]: ["rounds:read", "rounds:pause", "compliance:read"],
-  [AdminRole.FINANCE_READ]: ["finance:read", "rounds:read"],
-  [AdminRole.COMPLIANCE]: ["compliance:read", "compliance:write", "rounds:read"],
-  [AdminRole.SUPPORT_READ]: ["rounds:read", "compliance:read"],
+  [AdminRole.OPERATIONS]: [
+    "rounds:read",
+    "rounds:pause",
+    "compliance:read",
+    "users:read",
+    "kyc:read",
+    "records:read",
+    "support:read",
+    "audit:read",
+    "settings:read",
+    "health:read",
+  ],
+  [AdminRole.FINANCE_READ]: ["finance:read", "rounds:read", "records:read", "audit:read", "health:read"],
+  [AdminRole.COMPLIANCE]: [
+    "compliance:read",
+    "compliance:write",
+    "rounds:read",
+    "users:read",
+    "kyc:read",
+    "kyc:write",
+    "records:read",
+    "audit:read",
+    "health:read",
+  ],
+  [AdminRole.SUPPORT_READ]: [
+    "rounds:read",
+    "compliance:read",
+    "users:read",
+    "kyc:read",
+    "records:read",
+    "support:read",
+    "support:write",
+    "health:read",
+  ],
 };
+
+/** KYC / IDV status (vendor enforcement outstanding; no fake real-money approvals). */
+export enum KycStatus {
+  NOT_STARTED = "NOT_STARTED",
+  PENDING_REVIEW = "PENDING_REVIEW",
+  VERIFIED = "VERIFIED",
+  REJECTED = "REJECTED",
+  NOT_REQUIRED_DEMO = "NOT_REQUIRED_DEMO",
+}
+
+export enum SupportTicketStatus {
+  OPEN = "OPEN",
+  IN_PROGRESS = "IN_PROGRESS",
+  WAITING_PLAYER = "WAITING_PLAYER",
+  RESOLVED = "RESOLVED",
+  CLOSED = "CLOSED",
+}
+
+export enum SupportTicketCategory {
+  ACCOUNT = "ACCOUNT",
+  WALLET = "WALLET",
+  BETTING = "BETTING",
+  TECHNICAL = "TECHNICAL",
+  RG = "RG",
+  OTHER = "OTHER",
+}
+
+/**
+ * DEMO Gross Gaming Revenue definition (Phase 6 finance reports):
+ * GGR = total DEMO stakes (minor) − total DEMO cash-out payouts (minor).
+ * Real-money GGR is unavailable while payments / real wagering stay disabled.
+ */
+export const GGR_DEFINITION =
+  "DEMO GGR = sum(DEMO bet stakeMinor) − sum(DEMO cash-out payoutMinor). Real-money GGR is not activated.";
 
 export function adminHasPermission(role: AdminRole, permission: AdminPermission): boolean {
   return ADMIN_ROLE_PERMISSIONS[role].includes(permission);
@@ -209,6 +293,37 @@ export interface RoundsPauseState {
   updatedAt: string | null;
   updatedByAdminId: string | null;
   reason: string | null;
+}
+
+/** Admin overview stats — counts from DB only; never fabricated. */
+export interface AdminOverviewStats {
+  realMoneyEnabled: false;
+  paymentsEnabled: false;
+  userCount: number;
+  demoWalletCount: number;
+  realWalletCount: number;
+  openBetCount: number;
+  roundCount: number;
+  openSupportTicketCount: number;
+  pendingKycCount: number;
+  roundsPaused: boolean;
+}
+
+/** Admin finance report with explicit DEMO GGR. */
+export interface AdminFinanceReport {
+  realMoneyEnabled: false;
+  paymentsEnabled: false;
+  ggrDefinition: string;
+  currency: string;
+  demoStakeMinor: number;
+  demoPayoutMinor: number;
+  /** DEMO GGR = stakes − payouts. Zero when no DEMO activity. */
+  demoGgrMinor: number;
+  /** Real-money rails are not activated — always null, never fabricated. */
+  realGgrMinor: null;
+  demoBetCount: number;
+  demoCashOutCount: number;
+  note: string;
 }
 
 /** Public player profile returned by auth endpoints. */

@@ -2,7 +2,7 @@
   "name": "@hilball/api",
   "version": "0.4.0",
   "private": true,
-  "description": "HILBALL NestJS API — auth, rounds, DEMO wallet/bets, WS sync, history, admin RBAC, RG, payments gate.",
+  "description": "HILBALL NestJS API — Phase 6 service boundaries: auth, accounts, rounds, betting, ledger, payments stub, settlement contracts, history, notifications, support, RG, admin, audit.",
   "scripts": {
     "build": "nest build",
     "dev": "nest start --watch",

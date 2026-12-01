@@ -451,6 +451,159 @@ export function validateRoundsPauseInput(input: unknown): ValidationResult<Round
   return { ok: true, value: { paused: body.paused, reason } };
 }
 
+const KYC_STATUSES = [
+  "NOT_STARTED",
+  "PENDING_REVIEW",
+  "VERIFIED",
+  "REJECTED",
+  "NOT_REQUIRED_DEMO",
+] as const;
+
+export type KycStatusInput = (typeof KYC_STATUSES)[number];
+
+export interface AdminKycUpdateInput {
+  status: KycStatusInput;
+  notes?: string;
+}
+
+/** Admin KYC status update — does not enable real money or fabricate vendor verification. */
+export function validateAdminKycUpdateInput(input: unknown): ValidationResult<AdminKycUpdateInput> {
+  if (!input || typeof input !== "object") {
+    return { ok: false, errors: ["body must be an object"] };
+  }
+  const body = input as Record<string, unknown>;
+  if (typeof body.status !== "string" || !KYC_STATUSES.includes(body.status as KycStatusInput)) {
+    return { ok: false, errors: [`status must be one of: ${KYC_STATUSES.join(", ")}`] };
+  }
+  let notes: string | undefined;
+  if (body.notes !== undefined && body.notes !== null) {
+    if (typeof body.notes !== "string") {
+      return { ok: false, errors: ["notes must be a string when provided"] };
+    }
+    if (body.notes.trim().length > 500) {
+      return { ok: false, errors: ["notes must be at most 500 characters"] };
+    }
+    notes = body.notes.trim() || undefined;
+  }
+  return { ok: true, value: { status: body.status as KycStatusInput, notes } };
+}
+
+const SUPPORT_STATUSES = ["OPEN", "IN_PROGRESS", "WAITING_PLAYER", "RESOLVED", "CLOSED"] as const;
+const SUPPORT_CATEGORIES = ["ACCOUNT", "WALLET", "BETTING", "TECHNICAL", "RG", "OTHER"] as const;
+
+export type SupportTicketStatusInput = (typeof SUPPORT_STATUSES)[number];
+export type SupportTicketCategoryInput = (typeof SUPPORT_CATEGORIES)[number];
+
+export interface AdminSupportTicketUpdateInput {
+  status?: SupportTicketStatusInput;
+  assignedAdminId?: string | null;
+  replyBody?: string;
+}
+
+export function validateAdminSupportTicketUpdateInput(
+  input: unknown,
+): ValidationResult<AdminSupportTicketUpdateInput> {
+  if (!input || typeof input !== "object") {
+    return { ok: false, errors: ["body must be an object"] };
+  }
+  const body = input as Record<string, unknown>;
+  const value: AdminSupportTicketUpdateInput = {};
+
+  if (body.status !== undefined && body.status !== null) {
+    if (
+      typeof body.status !== "string" ||
+      !SUPPORT_STATUSES.includes(body.status as SupportTicketStatusInput)
+    ) {
+      return { ok: false, errors: [`status must be one of: ${SUPPORT_STATUSES.join(", ")}`] };
+    }
+    value.status = body.status as SupportTicketStatusInput;
+  }
+
+  if (body.assignedAdminId !== undefined) {
+    if (body.assignedAdminId === null) {
+      value.assignedAdminId = null;
+    } else if (typeof body.assignedAdminId !== "string" || body.assignedAdminId.trim().length === 0) {
+      return { ok: false, errors: ["assignedAdminId must be a non-empty string or null"] };
+    } else {
+      value.assignedAdminId = body.assignedAdminId.trim();
+    }
+  }
+
+  if (body.replyBody !== undefined && body.replyBody !== null) {
+    if (typeof body.replyBody !== "string" || body.replyBody.trim().length === 0) {
+      return { ok: false, errors: ["replyBody must be a non-empty string when provided"] };
+    }
+    if (body.replyBody.trim().length > 4000) {
+      return { ok: false, errors: ["replyBody must be at most 4000 characters"] };
+    }
+    value.replyBody = body.replyBody.trim();
+  }
+
+  if (
+    value.status === undefined &&
+    value.assignedAdminId === undefined &&
+    value.replyBody === undefined
+  ) {
+    return { ok: false, errors: ["provide status, assignedAdminId, and/or replyBody"] };
+  }
+
+  return { ok: true, value };
+}
+
+export interface CreateSupportTicketInput {
+  subject: string;
+  category: SupportTicketCategoryInput;
+  body: string;
+}
+
+/** Player-facing support ticket create (also usable by admin tools for seeding). */
+export function validateCreateSupportTicketInput(
+  input: unknown,
+): ValidationResult<CreateSupportTicketInput> {
+  if (!input || typeof input !== "object") {
+    return { ok: false, errors: ["body must be an object"] };
+  }
+  const body = input as Record<string, unknown>;
+  const errors: string[] = [];
+
+  if (typeof body.subject !== "string" || body.subject.trim().length < 3) {
+    errors.push("subject must be at least 3 characters");
+  } else if (body.subject.trim().length > 160) {
+    errors.push("subject must be at most 160 characters");
+  }
+
+  let category: SupportTicketCategoryInput = "OTHER";
+  if (body.category !== undefined && body.category !== null) {
+    if (
+      typeof body.category !== "string" ||
+      !SUPPORT_CATEGORIES.includes(body.category as SupportTicketCategoryInput)
+    ) {
+      errors.push(`category must be one of: ${SUPPORT_CATEGORIES.join(", ")}`);
+    } else {
+      category = body.category as SupportTicketCategoryInput;
+    }
+  }
+
+  if (typeof body.body !== "string" || body.body.trim().length < 3) {
+    errors.push("body must be at least 3 characters");
+  } else if (body.body.trim().length > 4000) {
+    errors.push("body must be at most 4000 characters");
+  }
+
+  if (errors.length > 0 || typeof body.subject !== "string" || typeof body.body !== "string") {
+    return { ok: false, errors };
+  }
+
+  return {
+    ok: true,
+    value: {
+      subject: body.subject.trim(),
+      category,
+      body: body.body.trim(),
+    },
+  };
+}
+
 export const DEMO_TOP_UP_MAX_MINOR = 100_000;
 
 export interface DemoTopUpInput {

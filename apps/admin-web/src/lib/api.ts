@@ -6,7 +6,17 @@ export type AdminPermission =
   | "finance:read"
   | "compliance:read"
   | "compliance:write"
-  | "admins:manage";
+  | "admins:manage"
+  | "users:read"
+  | "kyc:read"
+  | "kyc:write"
+  | "records:read"
+  | "support:read"
+  | "support:write"
+  | "audit:read"
+  | "settings:read"
+  | "settings:write"
+  | "health:read";
 
 export type AdminRole =
   | "SUPER_ADMIN"

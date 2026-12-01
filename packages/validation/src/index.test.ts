@@ -13,6 +13,9 @@ import {
   validatePlaceBetInput,
   validateRegisterInput,
   validateResponsibleGamingLimitsInput,
+  validateAdminKycUpdateInput,
+  validateAdminSupportTicketUpdateInput,
+  validateCreateSupportTicketInput,
   validateRoundsPauseInput,
   validateSelfExclusionInput,
   validateDemoTopUpInput,
@@ -143,6 +146,24 @@ describe("RG + admin validation", () => {
   it("validates rounds pause payloads", () => {
     assert.equal(validateRoundsPauseInput({ paused: true, reason: "maintenance" }).ok, true);
     assert.equal(validateRoundsPauseInput({ paused: "yes" }).ok, false);
+  });
+
+  it("validates admin KYC and support ticket payloads", () => {
+    assert.equal(validateAdminKycUpdateInput({ status: "PENDING_REVIEW" }).ok, true);
+    assert.equal(validateAdminKycUpdateInput({ status: "FAKE" }).ok, false);
+    assert.equal(
+      validateAdminSupportTicketUpdateInput({ status: "RESOLVED", replyBody: "Looking into it" }).ok,
+      true,
+    );
+    assert.equal(validateAdminSupportTicketUpdateInput({}).ok, false);
+    assert.equal(
+      validateCreateSupportTicketInput({
+        subject: "Cannot cash out",
+        category: "BETTING",
+        body: "Need help with a DEMO bet",
+      }).ok,
+      true,
+    );
   });
 });
 

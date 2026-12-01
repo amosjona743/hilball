@@ -8,9 +8,16 @@ import type { AdminPermission } from "../lib/api";
 
 const NAV: { href: string; label: string; permission?: AdminPermission }[] = [
   { href: "/", label: "Overview" },
+  { href: "/users", label: "Users", permission: "users:read" },
+  { href: "/kyc", label: "KYC / verification", permission: "kyc:read" },
+  { href: "/records", label: "Records", permission: "records:read" },
   { href: "/rounds", label: "Rounds", permission: "rounds:read" },
-  { href: "/finance", label: "Finance", permission: "finance:read" },
-  { href: "/compliance", label: "Compliance", permission: "compliance:read" },
+  { href: "/finance", label: "Financial reports", permission: "finance:read" },
+  { href: "/support", label: "Support tickets", permission: "support:read" },
+  { href: "/compliance", label: "Responsible gaming", permission: "compliance:read" },
+  { href: "/health", label: "System health", permission: "health:read" },
+  { href: "/audit", label: "Security / Audit", permission: "audit:read" },
+  { href: "/settings", label: "Settings", permission: "settings:read" },
 ];
 
 export function AdminShell({ children }: { children: ReactNode }) {
@@ -20,8 +27,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
   if (loading) {
     return (
       <main style={styles.center}>
-        <p style={{ color: "#D4AF37", letterSpacing: "0.2em" }}>HILBALL</p>
-        <p style={{ opacity: 0.7 }}>Loading admin session…</p>
+        <p style={{ color: "var(--hb-accent)", letterSpacing: "0.2em" }}>HILBALL</p>
+        <p style={{ color: "var(--hb-muted)" }}>Loading admin session…</p>
       </main>
     );
   }
@@ -35,21 +42,24 @@ export function AdminShell({ children }: { children: ReactNode }) {
   return (
     <div style={styles.layout}>
       <aside style={styles.aside}>
-        <div style={{ marginBottom: "2rem" }}>
+        <div style={{ marginBottom: "1.5rem" }}>
           <p style={styles.brand}>HILBALL</p>
           <p style={styles.asideSub}>Admin console</p>
+          <p style={{ margin: "0.5rem 0 0", fontSize: "0.75rem", color: "var(--hb-muted)" }}>
+            Real money: DISABLED
+          </p>
         </div>
-        <nav style={{ display: "grid", gap: "0.35rem" }}>
+        <nav style={{ display: "grid", gap: "0.25rem", overflowY: "auto" }}>
           {links.map((item) => {
-            const active = pathname === item.href;
+            const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 style={{
                   ...styles.navLink,
-                  background: active ? "rgba(212,175,55,0.12)" : "transparent",
-                  color: active ? "#D4AF37" : "#F5F5F5",
+                  background: active ? "rgba(245,196,81,0.12)" : "transparent",
+                  color: active ? "var(--hb-accent)" : "var(--hb-text)",
                 }}
               >
                 {item.label}
@@ -59,8 +69,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </nav>
         <div style={styles.asideFooter}>
           <p style={{ margin: "0 0 0.35rem", fontSize: "0.85rem" }}>{admin.email}</p>
-          <p style={{ margin: "0 0 0.85rem", fontSize: "0.75rem", opacity: 0.65 }}>{admin.role}</p>
-          <button type="button" onClick={() => void logout()} style={styles.buttonGhost}>
+          <p style={{ margin: "0 0 0.85rem", fontSize: "0.75rem", color: "var(--hb-muted)" }}>
+            {admin.role}
+          </p>
+          <button type="button" onClick={() => void logout()} className="hb-button">
             Sign out
           </button>
         </div>
@@ -81,48 +93,44 @@ const styles: Record<string, React.CSSProperties> = {
   layout: {
     minHeight: "100vh",
     display: "grid",
-    gridTemplateColumns: "240px 1fr",
+    gridTemplateColumns: "minmax(200px, 250px) 1fr",
   },
   aside: {
-    borderRight: "1px solid rgba(212,175,55,0.28)",
-    background: "linear-gradient(180deg, #10151E 0%, #080B10 100%)",
+    borderRight: "1px solid var(--hb-border)",
+    background: "linear-gradient(180deg, #161920 0%, #0e1015 100%)",
     padding: "1.5rem 1.1rem",
     display: "flex",
     flexDirection: "column",
+    maxHeight: "100vh",
+    position: "sticky",
+    top: 0,
   },
   brand: {
     margin: 0,
     letterSpacing: "0.22em",
-    color: "#D4AF37",
+    color: "var(--hb-accent)",
     fontWeight: 700,
   },
   asideSub: {
     margin: "0.35rem 0 0",
-    opacity: 0.65,
+    color: "var(--hb-muted)",
     fontSize: "0.85rem",
   },
   navLink: {
-    padding: "0.65rem 0.75rem",
+    padding: "0.55rem 0.75rem",
     borderRadius: 8,
     textDecoration: "none",
-    fontSize: "0.95rem",
+    fontSize: "0.9rem",
   },
   asideFooter: {
     marginTop: "auto",
     paddingTop: "1.5rem",
-    borderTop: "1px solid rgba(212,175,55,0.18)",
-  },
-  buttonGhost: {
-    background: "transparent",
-    border: "1px solid rgba(212,175,55,0.35)",
-    color: "#D4AF37",
-    borderRadius: 8,
-    padding: "0.45rem 0.75rem",
-    cursor: "pointer",
+    borderTop: "1px solid rgba(245,196,81,0.18)",
   },
   main: {
     padding: "1.75rem",
     background:
-      "radial-gradient(ellipse at top right, rgba(212,175,55,0.08), transparent 45%), #080B10",
+      "radial-gradient(ellipse at top right, rgba(245,196,81,0.07), transparent 45%), var(--hb-bg)",
+    minWidth: 0,
   },
 };
