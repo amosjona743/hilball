@@ -101,7 +101,7 @@ function speedNormFromProgress(progress: number): number {
   return Math.min(1, progress / 18);
 }
 
-const BALL_RADIUS = 0.42;
+const BALL_RADIUS = 0.72;
 
 /**
  * Progress-driven contact ballistics (visual only).
@@ -239,7 +239,7 @@ function restPose(
     ball: {
       position: {
         x: surface.x,
-        y: surface.y + 0.42 + breathe,
+        y: surface.y + BALL_RADIUS + breathe,
         z: surface.z,
       },
       rotation: { x: spin * 0.15, y: spin, z: Math.sin(t * 0.9) * 0.04 },

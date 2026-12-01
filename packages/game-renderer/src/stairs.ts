@@ -8,22 +8,22 @@
  */
 
 export const STAIR = {
-  /** Tread width along camera depth (Z). */
-  width: 4.6,
-  depth: 1.05,
-  rise: 0.52,
+  /** Tread width along camera depth (Z) — chunky like the reference. */
+  width: 5.4,
+  depth: 1.75,
+  rise: 0.95,
   /** Horizontal advance per step along +X (screen-right). */
-  run: 1.2,
+  run: 1.85,
   /** Visible window of steps around the ball. */
-  visibleCount: 28,
+  visibleCount: 18,
   /** Tread slab thickness (visual only; surface Y unchanged). */
-  treadThickness: 0.14,
+  treadThickness: 0.22,
   /** Front nosing overhang past the riser face. */
-  nosing: 0.05,
+  nosing: 0.08,
   /** Vertical riser panel thickness. */
-  riserThickness: 0.08,
+  riserThickness: 0.12,
   /** Side stringer thickness. */
-  stringerThickness: 0.16,
+  stringerThickness: 0.22,
   /**
    * Fraction of each step spent rolling on the flat tread before the lip drop.
    * Drives both `stairSurfaceAt` and bounce ballistics.

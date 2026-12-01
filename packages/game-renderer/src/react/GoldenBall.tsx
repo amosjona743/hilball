@@ -45,7 +45,7 @@ export function GoldenBall({ pose, getPose, glow = true, premium = true }: Golde
 
   return (
     <mesh ref={ref} castShadow receiveShadow>
-      <sphereGeometry args={[0.42, segments, segments]} />
+      <sphereGeometry args={[0.72, segments, segments]} />
       {premium ? (
         <meshPhysicalMaterial
           key={materialKey}

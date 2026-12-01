@@ -142,10 +142,10 @@ export function ArenaCanvas({
         }}
         shadows={quality.shadows}
         camera={{
-          position: [1.6, 2.8, 16],
+          position: [7.5, 9.2, 11],
           zoom: 1,
           near: 0.1,
-          far: 120,
+          far: 160,
         }}
         style={{ width: "100%", height: "100%", display: "block" }}
       >

@@ -24,11 +24,11 @@ function BallContactShadow({ getPose }: { getPose: () => BallPose }) {
     const g = ref.current;
     if (!g) return;
     const p = getPose();
-    g.position.set(p.position.x, p.position.y - 0.42, p.position.z);
+    g.position.set(p.position.x, p.position.y - 0.72, p.position.z);
   });
   return (
     <group ref={ref}>
-      <ContactShadows opacity={0.45} scale={10} blur={2.4} far={4} position={[0, 0, 0]} color="#000000" />
+      <ContactShadows opacity={0.28} scale={4.5} blur={2.8} far={2.2} position={[0, 0, 0]} color="#000000" />
     </group>
   );
 }
@@ -91,25 +91,25 @@ export function ArenaScene({ frame, getInput, quality, onFrame }: ArenaSceneProp
 
   return (
     <>
-      <color attach="background" args={[ARENA_BRAND.background]} />
-      <fog attach="fog" args={[fogColor, 18, 55]} />
-      <ambientLight intensity={0.42 * quality.envIntensity} />
+      <color attach="background" args={[ARENA_BRAND.skyTop]} />
+      <fog attach="fog" args={[fogColor, 22, 48]} />
+      <ambientLight intensity={0.55 * quality.envIntensity} />
       <hemisphereLight
-        args={[ARENA_BRAND.skyTop, ARENA_BRAND.skyBottom, 0.55 * quality.envIntensity]}
+        args={[ARENA_BRAND.skyTop, ARENA_BRAND.skyBottom, 0.72 * quality.envIntensity]}
       />
-      {/* Key light from upper-left — matches reference gradient. */}
+      {/* Key light from upper-left — matches reference gradient / stone tops. */}
       <directionalLight
         castShadow={quality.shadows}
-        position={[-4, 14, 10]}
-        intensity={1.35 * quality.envIntensity}
-        color="#d5e0ea"
+        position={[-6, 16, 12]}
+        intensity={1.55 * quality.envIntensity}
+        color="#e8eef4"
         shadow-mapSize-width={quality.tier === "high" ? 2048 : 1024}
         shadow-mapSize-height={quality.tier === "high" ? 2048 : 1024}
         shadow-bias={-0.00018}
         shadow-normalBias={0.02}
       />
-      <directionalLight position={[8, 6, 4]} intensity={0.4 * quality.envIntensity} color="#6a7f96" />
-      <directionalLight position={[2, 3, -6]} intensity={0.22 * quality.envIntensity} color="#c4b07a" />
+      <directionalLight position={[10, 8, 2]} intensity={0.48 * quality.envIntensity} color="#6a7f96" />
+      <directionalLight position={[2, 4, -8]} intensity={0.28 * quality.envIntensity} color="#c4b07a" />
       <pointLight
         ref={(node) => {
           lightRef.current = node;

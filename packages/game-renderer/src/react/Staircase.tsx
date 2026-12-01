@@ -166,9 +166,9 @@ export function Staircase({
         const riserX = x - STAIR.depth * 0.5 + STAIR.riserThickness * 0.5;
         return (
           <group key={step.index}>
-            {/* Solid masonry body under the tread (reference fill). */}
-            <mesh position={[x, y - STAIR.rise * 0.35, z]} receiveShadow>
-              <boxGeometry args={[STAIR.depth * 1.05, STAIR.rise * 1.6, STAIR.width * 0.98]} />
+            {/* Solid masonry body under the tread (reference fill / cliff). */}
+            <mesh position={[x + STAIR.depth * 0.15, y - STAIR.rise * 0.85, z]} receiveShadow>
+              <boxGeometry args={[STAIR.depth * 1.35, STAIR.rise * 2.4, STAIR.width * 0.98]} />
               <meshStandardMaterial {...fillMaterial} />
             </mesh>
             {/* Tread slab. */}

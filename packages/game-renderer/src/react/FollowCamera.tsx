@@ -30,8 +30,9 @@ export function FollowCamera({
   getTarget,
   getCameraHints,
   lag = 5.2,
-  offset = { x: 1.6, y: 2.4, z: 16 },
-  baseFrustum = 5.4,
+  // Elevated 3/4 side view: tread tops readable, descent UL→LR.
+  offset = { x: 7.5, y: 8.5, z: 11 },
+  baseFrustum = 4.15,
 }: FollowCameraProps) {
   const { camera, size } = useThree();
   const boot = target ?? { x: 0, y: 1.4, z: 0 };
@@ -69,7 +70,8 @@ export function FollowCamera({
       current.current.y + sy,
       current.current.z,
     );
-    camera.lookAt(t.x, t.y + 0.35, t.z);
+    // Look slightly ahead/down the flight so tread tops stay visible.
+    camera.lookAt(t.x + 1.2, t.y - 0.4, t.z);
     camera.up.set(0, 1, 0);
 
     if (camera instanceof ThreeOrtho) {
