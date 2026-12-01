@@ -14,6 +14,7 @@ export {
   STAIR,
   stairPitchRad,
   stairSlopeLength,
+  stepDisplayNumber,
   stairStepCenter,
   stairSurfaceAt,
   visibleStairTransforms,

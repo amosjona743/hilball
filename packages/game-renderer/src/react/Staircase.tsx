@@ -8,9 +8,48 @@ import {
   STAIR,
   stairPitchRad,
   stairSlopeLength,
+  stepDisplayNumber,
   stairStepCenter,
   visibleStairTransforms,
 } from "../stairs.js";
+
+const stepNumberTextureCache = new Map<number, CanvasTexture>();
+
+/** Gold-on-dark step numeral, cached per index for the recycled stair window. */
+function getStepNumberTexture(stepNumber: number): CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const cached = stepNumberTextureCache.get(stepNumber);
+  if (cached) return cached;
+
+  const size = 128;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  ctx.clearRect(0, 0, size, size);
+  // Soft plate behind the numeral for contrast on dark stone.
+  ctx.fillStyle = "rgba(8, 11, 16, 0.55)";
+  ctx.fillRect(12, 30, 104, 68);
+  ctx.strokeStyle = "rgba(212, 175, 55, 0.55)";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(12, 30, 104, 68);
+
+  ctx.fillStyle = ARENA_BRAND.gold;
+  ctx.font = `bold ${stepNumber >= 100 ? 42 : stepNumber >= 10 ? 52 : 64}px "Segoe UI", "Helvetica Neue", sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.shadowColor = "rgba(0,0,0,0.65)";
+  ctx.shadowBlur = 6;
+  ctx.fillText(String(stepNumber), size / 2, size / 2 + 2);
+
+  const tex = new CanvasTexture(canvas);
+  tex.colorSpace = SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  stepNumberTextureCache.set(stepNumber, tex);
+  return tex;
+}
 
 export interface StaircaseProps {
   /** Fractional stair progress used to recycle the fixed endless window. */
@@ -223,6 +262,36 @@ export function Staircase({
                 transparent
                 opacity={0.35}
                 envMapIntensity={0.3}
+              />
+            </mesh>
+            {/* Visible step number — coherent with descent index (1 at top). */}
+            <mesh
+              position={[x - STAIR.width * 0.28, treadTop + 0.014, z - STAIR.depth * 0.08]}
+              rotation={[-Math.PI / 2, 0, 0]}
+              renderOrder={2}
+            >
+              <planeGeometry args={[0.62, 0.62]} />
+              <meshBasicMaterial
+                map={getStepNumberTexture(stepDisplayNumber(step.index)) ?? undefined}
+                color={ARENA_BRAND.gold}
+                transparent
+                depthWrite={false}
+                toneMapped={false}
+              />
+            </mesh>
+            {/* Riser numeral for readability when looking up the flight. */}
+            <mesh
+              position={[x + STAIR.width * 0.28, y + STAIR.rise * 0.05, riserZ + STAIR.riserThickness * 0.55]}
+              rotation={[0, 0, 0]}
+              renderOrder={2}
+            >
+              <planeGeometry args={[0.42, 0.32]} />
+              <meshBasicMaterial
+                map={getStepNumberTexture(stepDisplayNumber(step.index)) ?? undefined}
+                color={ARENA_BRAND.gold}
+                transparent
+                depthWrite={false}
+                toneMapped={false}
               />
             </mesh>
           </group>

@@ -45,6 +45,48 @@ describe("game-renderer animation (visual only)", () => {
     assert.ok(midHop.ball.impactNorm >= 0 && midHop.ball.impactNorm <= 1);
   });
 
+  it("plants the ball on the tread mid-roll (no floaty sine hop)", () => {
+    // Pick a multiplier whose fractional progress sits mid-flat on a tread.
+    let planted = false;
+    for (let bp = 110; bp < 400; bp += 1) {
+      const frame = computeArenaFrame({
+        phase: "running",
+        multiplierBp: bp,
+        crashMultiplierBp: null,
+        elapsedMs: 1_000,
+        bounceEnabled: true,
+      });
+      const frac = frame.ball.progress - Math.floor(frame.ball.progress);
+      if (frac > 0.15 && frac < 0.5) {
+        assert.equal(frame.ball.bounceNorm, 0);
+        assert.equal(frame.ball.onStair, true);
+        planted = true;
+        break;
+      }
+    }
+    assert.equal(planted, true);
+  });
+
+  it("goes airborne after the tread lip before the next landing", () => {
+    let airborne = false;
+    for (let bp = 110; bp < 800; bp += 1) {
+      const frame = computeArenaFrame({
+        phase: "running",
+        multiplierBp: bp,
+        crashMultiplierBp: null,
+        elapsedMs: 1_000,
+        bounceEnabled: true,
+      });
+      const frac = frame.ball.progress - Math.floor(frame.ball.progress);
+      if (frac > 0.72 && frac < 0.9) {
+        assert.ok(frame.ball.bounceNorm > 0.15);
+        airborne = true;
+        break;
+      }
+    }
+    assert.equal(airborne, true);
+  });
+
   it("does not invent a server crash when crashMultiplierBp is missing", () => {
     const input = {
       phase: "crashed" as const,
