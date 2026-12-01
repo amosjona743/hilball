@@ -28,19 +28,19 @@ function getStepNumberTexture(stepNumber: number): CanvasTexture | null {
   if (!ctx) return null;
 
   ctx.clearRect(0, 0, size, size);
-  // Soft plate behind the numeral for contrast on dark stone.
-  ctx.fillStyle = "rgba(8, 11, 16, 0.55)";
-  ctx.fillRect(12, 30, 104, 68);
-  ctx.strokeStyle = "rgba(212, 175, 55, 0.55)";
-  ctx.lineWidth = 3;
-  ctx.strokeRect(12, 30, 104, 68);
+  // High-contrast plate so numerals read at demo camera distance.
+  ctx.fillStyle = "rgba(8, 11, 16, 0.92)";
+  ctx.fillRect(6, 18, 116, 92);
+  ctx.strokeStyle = ARENA_BRAND.gold;
+  ctx.lineWidth = 5;
+  ctx.strokeRect(6, 18, 116, 92);
 
-  ctx.fillStyle = ARENA_BRAND.gold;
-  ctx.font = `bold ${stepNumber >= 100 ? 42 : stepNumber >= 10 ? 52 : 64}px "Segoe UI", "Helvetica Neue", sans-serif`;
+  ctx.fillStyle = ARENA_BRAND.goldSoft;
+  ctx.font = `700 ${stepNumber >= 100 ? 48 : stepNumber >= 10 ? 58 : 72}px "Segoe UI", "Helvetica Neue", sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.shadowColor = "rgba(0,0,0,0.65)";
-  ctx.shadowBlur = 6;
+  ctx.shadowColor = "rgba(0,0,0,0.9)";
+  ctx.shadowBlur = 8;
   ctx.fillText(String(stepNumber), size / 2, size / 2 + 2);
 
   const tex = new CanvasTexture(canvas);
@@ -266,14 +266,13 @@ export function Staircase({
             </mesh>
             {/* Visible step number — coherent with descent index (1 at top). */}
             <mesh
-              position={[x - STAIR.width * 0.28, treadTop + 0.014, z - STAIR.depth * 0.08]}
+              position={[x - STAIR.width * 0.22, treadTop + 0.02, z]}
               rotation={[-Math.PI / 2, 0, 0]}
               renderOrder={2}
             >
-              <planeGeometry args={[0.62, 0.62]} />
+              <planeGeometry args={[0.95, 0.95]} />
               <meshBasicMaterial
                 map={getStepNumberTexture(stepDisplayNumber(step.index)) ?? undefined}
-                color={ARENA_BRAND.gold}
                 transparent
                 depthWrite={false}
                 toneMapped={false}
@@ -281,14 +280,13 @@ export function Staircase({
             </mesh>
             {/* Riser numeral for readability when looking up the flight. */}
             <mesh
-              position={[x + STAIR.width * 0.28, y + STAIR.rise * 0.05, riserZ + STAIR.riserThickness * 0.55]}
-              rotation={[0, 0, 0]}
+              position={[x + STAIR.width * 0.22, y + STAIR.rise * 0.02, riserZ + STAIR.riserThickness * 0.6 + 0.01]}
+              rotation={[0, Math.PI, 0]}
               renderOrder={2}
             >
-              <planeGeometry args={[0.42, 0.32]} />
+              <planeGeometry args={[0.7, 0.52]} />
               <meshBasicMaterial
                 map={getStepNumberTexture(stepDisplayNumber(step.index)) ?? undefined}
-                color={ARENA_BRAND.gold}
                 transparent
                 depthWrite={false}
                 toneMapped={false}
