@@ -21,8 +21,11 @@ export function PlayHeader({
       </div>
       <div className="hb-play-header__meta">
         <div className="hb-play-header__balance" title="Demo credits only">
-          <span className="hb-play-header__balance-label">Credits</span>
-          <strong>{formatMinorUnits(balanceMinor)}</strong>
+          <span className="hb-play-header__chip" aria-hidden />
+          <div className="hb-play-header__balance-copy">
+            <span className="hb-play-header__balance-label">Credits</span>
+            <strong>{formatMinorUnits(balanceMinor)}</strong>
+          </div>
         </div>
         {displayName ? (
           <span className="hb-play-header__user">{displayName}</span>

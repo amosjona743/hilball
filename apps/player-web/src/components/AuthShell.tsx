@@ -34,8 +34,12 @@ export function AuthShell({
               fontFamily: "var(--hb-font-display)",
               letterSpacing: "0.28em",
               color: tokens.color.gold,
-              fontSize: "1.35rem",
+              fontSize: "1.4rem",
               fontWeight: 700,
+              background: "linear-gradient(180deg, #f4e3a1 0%, #d4af37 55%, #9a7b22 100%)",
+              WebkitBackgroundClip: "text",
+              backgroundClip: "text",
+              WebkitTextFillColor: "transparent",
             }}
           >
             {tokens.brand.name}
@@ -43,9 +47,10 @@ export function AuthShell({
           <h1
             style={{
               fontFamily: "var(--hb-font-display)",
-              fontSize: "1.65rem",
-              margin: "0.85rem 0 0.4rem",
+              fontSize: "1.7rem",
+              margin: "0.95rem 0 0.45rem",
               fontWeight: 500,
+              letterSpacing: "0.04em",
             }}
           >
             {title}
@@ -54,10 +59,13 @@ export function AuthShell({
         </div>
         <div
           style={{
-            background: "var(--hb-bg-elevated)",
-            border: "1px solid var(--hb-border)",
-            borderRadius: "var(--hb-radius)",
-            padding: "1.35rem",
+            background:
+              "linear-gradient(165deg, rgba(24,30,42,0.98) 0%, rgba(10,14,22,0.98) 55%, rgba(12,16,24,0.96) 100%)",
+            border: "1px solid rgba(212, 175, 55, 0.34)",
+            borderRadius: "calc(var(--hb-radius) + 2px)",
+            padding: "1.45rem",
+            boxShadow:
+              "0 18px 40px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,245,220,0.08)",
             animation: "hb-glow 4.5s ease-in-out infinite",
           }}
         >
@@ -80,10 +88,11 @@ export function AuthShell({
 
 export const fieldStyle: CSSProperties = {
   width: "100%",
-  padding: "0.75rem 0.85rem",
-  borderRadius: 8,
-  border: "1px solid var(--hb-border)",
-  background: "#0a0e15",
+  padding: "0.8rem 0.9rem",
+  borderRadius: 9,
+  border: "1px solid rgba(212, 175, 55, 0.28)",
+  background: "linear-gradient(180deg, rgba(16,21,30,0.9), rgba(6,9,14,0.95))",
+  boxShadow: "inset 0 2px 6px rgba(0,0,0,0.4)",
   color: "var(--hb-text)",
   fontFamily: "var(--hb-font-body)",
   fontSize: "1rem",
@@ -92,20 +101,24 @@ export const fieldStyle: CSSProperties = {
 export const labelStyle: CSSProperties = {
   display: "block",
   marginBottom: "0.35rem",
-  fontSize: "0.85rem",
+  fontSize: "0.78rem",
+  letterSpacing: "0.08em",
+  textTransform: "uppercase",
   color: "var(--hb-muted)",
 };
 
 export const buttonStyle: CSSProperties = {
   width: "100%",
-  padding: "0.85rem 1rem",
-  borderRadius: 8,
-  border: "1px solid var(--hb-gold)",
-  background: "linear-gradient(180deg, #e0c15a 0%, var(--hb-gold) 100%)",
+  padding: "0.9rem 1rem",
+  borderRadius: 10,
+  border: "1px solid rgba(212, 175, 55, 0.75)",
+  background: "linear-gradient(180deg, #f0d978 0%, var(--hb-gold) 48%, #b8922a 100%)",
   color: "#120e05",
   fontFamily: "var(--hb-font-display)",
   fontWeight: 700,
-  letterSpacing: "0.06em",
+  letterSpacing: "0.08em",
+  textTransform: "uppercase",
   cursor: "pointer",
-  fontSize: "0.95rem",
+  fontSize: "0.92rem",
+  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.4), 0 8px 18px rgba(154,123,34,0.28)",
 };
