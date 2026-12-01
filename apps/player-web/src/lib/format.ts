@@ -1,8 +1,19 @@
-/** Display helpers — money stays integer minor units until formatted. */
+/** Display helpers — demo credits are integers; fiat minor units stay for API views. */
 
 export function formatMultiplierBp(bp: number | null | undefined): string {
   if (bp == null || !Number.isFinite(bp)) return "—";
   return `${(bp / 100).toFixed(2)}x`;
+}
+
+/** FREE DEMO virtual credits (matches Canvas reference amounts). */
+export function formatCredits(amount: number): string {
+  if (!Number.isFinite(amount)) return "—";
+  return Math.floor(amount).toLocaleString("en-US");
+}
+
+export function formatMultiplier(x: number | null | undefined): string {
+  if (x == null || !Number.isFinite(x)) return "—";
+  return `${x.toFixed(2)}x`;
 }
 
 export function formatMinorUnits(amountMinor: number, currency = "USD"): string {

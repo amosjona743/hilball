@@ -1,23 +1,39 @@
 "use client";
 
 import { useState } from "react";
-import { PanelBetPhase, type PanelBetView } from "@hilball/shared-types";
-import { formatMinorUnits, formatMultiplierBp } from "../../lib/format";
+import { formatCredits, formatMultiplier } from "../../lib/format";
+import type { DemoBetRecord } from "../../lib/demo/types";
+import type { DemoBetSnapshot } from "../../lib/demo/types";
 
-type TabId = "all" | "mine" | "top";
+type TabId = "all" | "mine" | "history";
 
-export function ActivityTabs({ panels }: { panels: PanelBetView[] }) {
+const STATE_LABEL: Record<number, string> = {
+  0: "Idle",
+  1: "Open",
+  2: "Cashed out",
+  3: "Lost",
+};
+
+export function ActivityTabs({
+  liveBets,
+  history,
+  mode,
+}: {
+  liveBets: DemoBetSnapshot[];
+  history: DemoBetRecord[];
+  mode: "DEMO" | "REAL";
+}) {
   const [tab, setTab] = useState<TabId>("mine");
-  const mine = panels.filter((p) => p.betId != null || p.phase !== PanelBetPhase.IDLE);
+  const demoOnly = history.filter((h) => h.mode === "DEMO");
 
   return (
-    <section className="hb-activity" aria-label="Round activity">
+    <aside className="hb-activity" aria-label="Round activity">
       <div className="hb-activity__tabs" role="tablist">
         {(
           [
             ["all", "All"],
-            ["mine", "My bets"],
-            ["top", "Top"],
+            ["mine", "My"],
+            ["history", "History"],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -33,31 +49,62 @@ export function ActivityTabs({ panels }: { panels: PanelBetView[] }) {
         ))}
       </div>
       <div className="hb-activity__body" role="tabpanel">
+        {tab === "all" ? (
+          <p className="hb-activity__empty">
+            Live multiplayer activity is not available. No fabricated players or bets are shown.
+          </p>
+        ) : null}
+
         {tab === "mine" ? (
-          mine.length === 0 ? (
+          mode !== "DEMO" ? (
+            <p className="hb-activity__empty">
+              Real-money wagering is unavailable. Switch to DEMO to place virtual-credit bets.
+            </p>
+          ) : liveBets.every((b) => b.state === 0) ? (
             <p className="hb-activity__empty">No bets this round yet.</p>
           ) : (
             <ul className="hb-activity__list">
-              {mine.map((p) => (
-                <li key={p.panelIndex}>
-                  <span>Bet {p.panelIndex + 1}</span>
-                  <span>{formatMinorUnits(p.stakeMinor)}</span>
-                  <span>{p.phase}</span>
-                  {p.cashOutMultiplierBp != null ? (
-                    <span>{formatMultiplierBp(p.cashOutMultiplierBp)}</span>
-                  ) : null}
+              {liveBets.map((b, i) =>
+                b.state === 0 ? null : (
+                  <li key={i}>
+                    <span>Bet {i + 1}</span>
+                    <span>{formatCredits(b.stake)}</span>
+                    <span className="meta">
+                      {STATE_LABEL[b.state] ?? "—"}
+                      {b.paid != null ? ` · +${formatCredits(b.paid)}` : ""}
+                      {b.target != null ? ` · auto ${b.target.toFixed(2)}x` : ""}
+                    </span>
+                  </li>
+                ),
+              )}
+            </ul>
+          )
+        ) : null}
+
+        {tab === "history" ? (
+          mode !== "DEMO" ? (
+            <p className="hb-activity__empty">Real bet history stays empty while wagering is disabled.</p>
+          ) : demoOnly.length === 0 ? (
+            <p className="hb-activity__empty">No demo bet history yet.</p>
+          ) : (
+            <ul className="hb-activity__list">
+              {demoOnly.slice(0, 40).map((h) => (
+                <li key={h.id}>
+                  <span>
+                    R{h.round} · Bet {h.panel + 1}
+                  </span>
+                  <span>{formatCredits(h.stake)}</span>
+                  <span className="meta">
+                    {h.result}
+                    {h.multiplier != null ? ` · ${formatMultiplier(h.multiplier)}` : ""}
+                    {h.payout != null ? ` · ${formatCredits(h.payout)}` : ""}
+                  </span>
                 </li>
               ))}
             </ul>
           )
-        ) : tab === "all" ? (
-          <p className="hb-activity__empty">
-            Live multiplayer feed arrives with authenticated WS (Phase 8). No fake activity.
-          </p>
-        ) : (
-          <p className="hb-activity__empty">Top wins feed ships with history / multiplayer phases.</p>
-        )}
+        ) : null}
       </div>
-    </section>
+    </aside>
   );
 }

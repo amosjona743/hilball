@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
-import { AuthShell } from "../../components/AuthShell";
+import { PageShell, Panel, PrimaryButton, GhostButton, Field, inputStyle } from "../../components/shell/PageShell";
 import { API_URL } from "../../lib/api";
+import { getAccessToken } from "../../lib/session";
 
 type RgSettings = {
-  dailyLossLimitMinor: number | null;
-  weeklyLossLimitMinor: number | null;
+  dailyStakeLimitMinor: number | null;
+  weeklyStakeLimitMinor: number | null;
   monthlyLossLimitMinor: number | null;
   sessionLimitMinutes: number | null;
   coolOffUntil: string | null;
@@ -17,10 +18,7 @@ type RgSettings = {
   updatedAt: string;
 };
 
-const TOKEN_KEY = "hilball_player_access";
-
 export default function ResponsibleGamingPage() {
-  const [token, setToken] = useState("");
   const [settings, setSettings] = useState<RgSettings | null>(null);
   const [daily, setDaily] = useState("");
   const [sessionMinutes, setSessionMinutes] = useState("");
@@ -30,208 +28,124 @@ export default function ResponsibleGamingPage() {
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    const stored = window.localStorage.getItem(TOKEN_KEY);
-    if (stored) {
-      setToken(stored);
-      void load(stored);
-    }
+    const token = getAccessToken();
+    if (token) void load(token);
   }, []);
 
   async function load(accessToken: string) {
     setError(null);
-    const res = await fetch(`${API_URL}/responsible-gaming`, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-      credentials: "include",
-    });
-    if (!res.ok) {
-      throw new Error("Could not load responsible-gaming settings");
-    }
-    const data = (await res.json()) as RgSettings;
-    setSettings(data);
-    setDaily(data.dailyLossLimitMinor?.toString() ?? "");
-    setSessionMinutes(data.sessionLimitMinutes?.toString() ?? "");
-    window.localStorage.setItem(TOKEN_KEY, accessToken);
-  }
-
-  async function onLoad(event: FormEvent) {
-    event.preventDefault();
     try {
-      await load(token.trim());
-      setMessage("Settings loaded");
+      const res = await fetch(`${API_URL}/responsible-gaming`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error("Could not load RG settings — sign in if the API is available.");
+      const data = (await res.json()) as RgSettings;
+      setSettings(data);
+      setDaily(data.dailyStakeLimitMinor != null ? String(data.dailyStakeLimitMinor / 100) : "");
+      setSessionMinutes(data.sessionLimitMinutes != null ? String(data.sessionLimitMinutes) : "");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Load failed");
+      setSettings(null);
+      setError(err instanceof Error ? err.message : "Failed to load");
     }
   }
 
-  async function saveLimits(event: FormEvent) {
-    event.preventDefault();
+  async function patch(body: Record<string, unknown>) {
+    const token = getAccessToken();
+    if (!token) {
+      setError("Sign in required to save RG limits to the API.");
+      return;
+    }
     setError(null);
     setMessage(null);
     try {
-      const res = await fetch(`${API_URL}/responsible-gaming/limits`, {
+      const res = await fetch(`${API_URL}/responsible-gaming`, {
         method: "PATCH",
         headers: {
-          Authorization: `Bearer ${token.trim()}`,
+          Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
         credentials: "include",
-        body: JSON.stringify({
-          dailyLossLimitMinor: daily === "" ? null : Number(daily),
-          sessionLimitMinutes: sessionMinutes === "" ? null : Number(sessionMinutes),
-        }),
+        body: JSON.stringify(body),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || "Failed to update limits");
-      }
-      setSettings(data as RgSettings);
-      setMessage("Limits updated");
+      if (!res.ok) throw new Error("Update failed");
+      setSettings((await res.json()) as RgSettings);
+      setMessage("Saved.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Update failed");
     }
   }
 
-  async function applyExclusion(action: "cool_off" | "self_exclude") {
-    setError(null);
-    setMessage(null);
-    try {
-      const res = await fetch(`${API_URL}/responsible-gaming/self-exclusion`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token.trim()}`,
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify({
-          action,
-          durationValue: action === "cool_off" ? Number(coolOffHours) : Number(excludeDays),
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || "Failed to apply exclusion");
-      }
-      setSettings(data as RgSettings);
-      setMessage(action === "cool_off" ? "Cool-off started" : "Self-exclusion started");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Exclusion failed");
-    }
+  function onSaveLimits(e: FormEvent) {
+    e.preventDefault();
+    void patch({
+      dailyStakeLimitMinor: daily.trim() ? Math.round(Number(daily) * 100) : null,
+      sessionLimitMinutes: sessionMinutes.trim() ? Number(sessionMinutes) : null,
+    });
   }
 
   return (
-    <AuthShell
-      title="Responsible gaming"
-      subtitle="Set voluntary limits or take a break. Active cool-off / self-exclusion cannot be cleared early."
+    <PageShell
+      title="Responsible Gaming"
+      subtitle="Tools to keep play healthy. Demo credits are still not real money."
     >
-      <form onSubmit={onLoad} style={{ display: "grid", gap: "0.75rem", marginBottom: "1rem" }}>
-        <label style={labelStyle}>
-          Access token
-          <input
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
-            style={inputStyle}
-            placeholder="Paste Bearer access token from login"
-          />
-        </label>
-        <button type="submit" style={buttonStyle}>
-          Load settings
-        </button>
-      </form>
-
-      <p style={{ fontSize: "0.85rem", opacity: 0.7 }}>
-        <Link href="/history">History</Link> · <Link href="/login">Sign in</Link>
-      </p>
-
-      {settings ? (
-        <p style={{ fontSize: "0.9rem" }}>
-          Status: <strong>{settings.selfExclusionStatus}</strong>
-          {settings.playBlocked ? " · play blocked" : " · play allowed"}
+      <Panel>
+        <p style={{ marginTop: 0, color: "var(--hb-muted)", fontSize: "0.9rem", lineHeight: 1.5 }}>
+          If play stops being fun, take a break. Real-money wagering is disabled on this platform build. Local FREE DEMO
+          credits have no cash value.
         </p>
-      ) : null}
+        <p style={{ marginBottom: 0, fontSize: "0.9rem" }}>
+          <Link href="/support">Contact support</Link> · <Link href="/legal">Legal drafts</Link>
+        </p>
+      </Panel>
 
-      <form onSubmit={saveLimits} style={{ display: "grid", gap: "0.75rem", marginTop: "1rem" }}>
-        <label style={labelStyle}>
-          Daily loss limit (minor units)
-          <input value={daily} onChange={(e) => setDaily(e.target.value)} style={inputStyle} />
-        </label>
-        <label style={labelStyle}>
-          Session limit (minutes)
-          <input
-            value={sessionMinutes}
-            onChange={(e) => setSessionMinutes(e.target.value)}
-            style={inputStyle}
-          />
-        </label>
-        <button type="submit" style={buttonStyle}>
-          Save limits
-        </button>
-      </form>
+      <Panel>
+        <h2 style={{ marginTop: 0, fontSize: "1rem" }}>API limits (when signed in)</h2>
+        {error ? <p style={{ color: "var(--hb-lose)", fontSize: "0.88rem" }}>{error}</p> : null}
+        {message ? <p style={{ color: "var(--hb-accent)", fontSize: "0.88rem" }}>{message}</p> : null}
+        {settings ? (
+          <p style={{ color: "var(--hb-muted)", fontSize: "0.85rem" }}>
+            Status: {settings.selfExclusionStatus}
+            {settings.playBlocked ? " · play blocked" : ""}
+            {settings.coolOffUntil ? ` · cool-off until ${new Date(settings.coolOffUntil).toLocaleString()}` : ""}
+          </p>
+        ) : (
+          <p style={{ color: "var(--hb-muted)", fontSize: "0.85rem" }}>
+            No API settings loaded. You can still use the forms below once signed in.
+          </p>
+        )}
+        <form onSubmit={onSaveLimits}>
+          <Field label="Daily stake limit (major units)">
+            <input style={inputStyle} value={daily} onChange={(e) => setDaily(e.target.value)} />
+          </Field>
+          <Field label="Session limit (minutes)">
+            <input style={inputStyle} value={sessionMinutes} onChange={(e) => setSessionMinutes(e.target.value)} />
+          </Field>
+          <PrimaryButton type="submit">Save limits</PrimaryButton>
+        </form>
+      </Panel>
 
-      <div style={{ display: "grid", gap: "0.75rem", marginTop: "1.25rem" }}>
-        <label style={labelStyle}>
-          Cool-off hours (1–72)
-          <input
-            value={coolOffHours}
-            onChange={(e) => setCoolOffHours(e.target.value)}
-            style={inputStyle}
-          />
-        </label>
-        <button type="button" style={ghostButton} onClick={() => void applyExclusion("cool_off")}>
-          Start cool-off
-        </button>
-        <label style={labelStyle}>
-          Self-exclusion days (1–3650)
-          <input
-            value={excludeDays}
-            onChange={(e) => setExcludeDays(e.target.value)}
-            style={inputStyle}
-          />
-        </label>
-        <button
+      <Panel>
+        <Field label="Cool-off hours">
+          <input style={inputStyle} value={coolOffHours} onChange={(e) => setCoolOffHours(e.target.value)} />
+        </Field>
+        <GhostButton
           type="button"
-          style={ghostButton}
-          onClick={() => void applyExclusion("self_exclude")}
+          onClick={() => void patch({ coolOffHours: Number(coolOffHours) || 24 })}
+          style={{ marginBottom: "0.75rem" }}
+        >
+          Start cool-off
+        </GhostButton>
+        <Field label="Self-exclusion days">
+          <input style={inputStyle} value={excludeDays} onChange={(e) => setExcludeDays(e.target.value)} />
+        </Field>
+        <GhostButton
+          type="button"
+          onClick={() => void patch({ selfExclusionDays: Number(excludeDays) || 30 })}
         >
           Start self-exclusion
-        </button>
-      </div>
-
-      {message ? <p style={{ color: "#D4AF37" }}>{message}</p> : null}
-      {error ? <p style={{ color: "#C45C5C" }}>{error}</p> : null}
-    </AuthShell>
+        </GhostButton>
+      </Panel>
+    </PageShell>
   );
 }
-
-const labelStyle: React.CSSProperties = {
-  display: "grid",
-  gap: "0.35rem",
-  fontSize: "0.9rem",
-};
-
-const inputStyle: React.CSSProperties = {
-  background: "var(--hb-bg)",
-  border: "1px solid var(--hb-border)",
-  borderRadius: 8,
-  padding: "0.7rem 0.8rem",
-  color: "var(--hb-text, #F5F5F5)",
-};
-
-const buttonStyle: React.CSSProperties = {
-  border: "1px solid var(--hb-gold)",
-  background: "linear-gradient(180deg, #e0c15a 0%, var(--hb-gold) 100%)",
-  color: "#120e05",
-  borderRadius: 8,
-  padding: "0.75rem 1rem",
-  fontWeight: 700,
-  cursor: "pointer",
-};
-
-const ghostButton: React.CSSProperties = {
-  border: "1px solid var(--hb-border)",
-  background: "transparent",
-  color: "var(--hb-gold)",
-  borderRadius: 8,
-  padding: "0.7rem 1rem",
-  fontWeight: 700,
-  cursor: "pointer",
-};
