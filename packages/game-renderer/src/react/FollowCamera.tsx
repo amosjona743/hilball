@@ -30,9 +30,9 @@ export function FollowCamera({
   getTarget,
   getCameraHints,
   lag = 5.2,
-  // Elevated 3/4 side view: tread tops readable, descent UL→LR.
-  offset = { x: 7.5, y: 8.5, z: 11 },
-  baseFrustum = 4.15,
+  // Mildly elevated side view: tread tops readable, descent UL→LR.
+  offset = { x: 5.5, y: 5.8, z: 12.5 },
+  baseFrustum = 4.35,
 }: FollowCameraProps) {
   const { camera, size } = useThree();
   const boot = target ?? { x: 0, y: 1.4, z: 0 };

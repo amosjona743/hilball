@@ -32,32 +32,21 @@ function createStoneMaps(): { map: CanvasTexture; roughnessMap: CanvasTexture } 
   const rctx = rough.getContext("2d");
   if (!cctx || !rctx) return null;
 
-  cctx.fillStyle = "#8a97a4";
+  cctx.fillStyle = "#9aa7b4";
   cctx.fillRect(0, 0, size, size);
-  rctx.fillStyle = "#a0a0a0";
+  rctx.fillStyle = "#b0b0b0";
   rctx.fillRect(0, 0, size, size);
 
-  for (let i = 0; i < 4800; i += 1) {
+  // Soft grain only — avoid streaky wear maps that fight the reference flat stone.
+  for (let i = 0; i < 1800; i += 1) {
     const x = Math.random() * size;
     const y = Math.random() * size;
-    const w = 1 + Math.random() * 2.6;
-    const h = 1 + Math.random() * 2.6;
-    const shade = 120 + Math.floor(Math.random() * 55);
-    cctx.fillStyle = `rgba(${shade}, ${shade + 6}, ${shade + 12}, ${0.06 + Math.random() * 0.14})`;
-    cctx.fillRect(x, y, w, h);
-    const rv = 80 + Math.floor(Math.random() * 100);
+    const shade = 140 + Math.floor(Math.random() * 40);
+    cctx.fillStyle = `rgba(${shade}, ${shade + 4}, ${shade + 10}, ${0.04 + Math.random() * 0.08})`;
+    cctx.fillRect(x, y, 1.5, 1.5);
+    const rv = 100 + Math.floor(Math.random() * 80);
     rctx.fillStyle = `rgb(${rv},${rv},${rv})`;
-    rctx.fillRect(x, y, w, h);
-  }
-
-  for (let i = 0; i < 36; i += 1) {
-    const y = 8 + Math.random() * (size - 16);
-    cctx.strokeStyle = `rgba(70, 82, 96, ${0.08 + Math.random() * 0.12})`;
-    cctx.lineWidth = 1 + Math.random() * 2;
-    cctx.beginPath();
-    cctx.moveTo(0, y);
-    cctx.lineTo(size, y + (Math.random() - 0.5) * 6);
-    cctx.stroke();
+    rctx.fillRect(x, y, 1.5, 1.5);
   }
 
   const map = new CanvasTexture(color);
@@ -110,9 +99,9 @@ export function Staircase({
       color: ARENA_BRAND.stair,
       map: maps?.map,
       roughnessMap: maps?.roughnessMap,
-      metalness: 0.08,
-      roughness: 0.72,
-      envMapIntensity: 0.35,
+      metalness: 0.04,
+      roughness: 0.78,
+      envMapIntensity: 0.22,
     };
   }, [maps]);
 

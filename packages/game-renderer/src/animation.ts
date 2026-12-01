@@ -293,15 +293,16 @@ export function computeArenaFrame(input: ArenaVisualInput): ArenaFrame {
       displayMultiplierBp: crashDrivenByServer ? (crashBp as number) : displayMultiplierBp,
       ball,
       // Track the ball so the bullet shoot-away stays cinematic (not lost off-frame).
+      // Keep stairs in frame during disappear — lag behind the bullet shoot-away.
       cameraTarget: {
-        x: ball.position.x,
-        y: ball.position.y + 0.6,
+        x: ball.position.x - Math.min(6, t * 8),
+        y: ball.position.y + 0.6 + Math.min(2, t * 1.5),
         z: ball.position.z,
       },
       camera: {
         shake: t < 0.35 ? (1 - t / 0.35) * 0.55 : 0,
-        fovBias: t < 0.45 ? (1 - t / 0.45) * 6 : 0,
-        lag: 9.5,
+        fovBias: t < 0.45 ? (1 - t / 0.45) * 4 : 0,
+        lag: 3.2,
       },
       phase: input.phase,
       crashDrivenByServer,
