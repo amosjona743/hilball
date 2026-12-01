@@ -122,7 +122,7 @@ export function ArenaCanvas({
     width: "100%",
     height: "100%",
     minHeight: 280,
-    background: ARENA_BRAND.background,
+    background: `linear-gradient(135deg, ${ARENA_BRAND.skyTop} 0%, ${ARENA_BRAND.skyBottom} 100%)`,
     overflow: "hidden",
     ...style,
   };
@@ -130,6 +130,7 @@ export function ArenaCanvas({
   return (
     <div className={className} style={shellStyle} data-hilball-arena="true">
       <Canvas
+        orthographic
         dpr={[1, quality.dprMax]}
         gl={{
           antialias: quality.antialias,
@@ -137,10 +138,15 @@ export function ArenaCanvas({
           powerPreference: "high-performance",
         }}
         onCreated={({ gl }) => {
-          gl.toneMappingExposure = 1.12;
+          gl.toneMappingExposure = 1.05;
         }}
         shadows={quality.shadows}
-        camera={{ fov: 42, near: 0.1, far: 140, position: [3.2, 3.1, -5.2] }}
+        camera={{
+          position: [1.6, 2.8, 16],
+          zoom: 1,
+          near: 0.1,
+          far: 120,
+        }}
         style={{ width: "100%", height: "100%", display: "block" }}
       >
         <ArenaScene

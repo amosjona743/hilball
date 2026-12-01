@@ -3,7 +3,7 @@ import { PlayScreen } from "../../components/play/PlayScreen";
 export const metadata = {
   title: "Play · HILBALL",
   description:
-    "Mobile-first HILBALL demo play — 3D arena plus dual betting panels under one live round.",
+    "HILBALL free-play — golden ball on a fixed grey staircase with dual virtual betting panels.",
 };
 
 export default function PlayPage() {

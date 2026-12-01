@@ -1,41 +1,18 @@
 "use client";
 
-import Link from "next/link";
-import { tokens } from "@hilball/ui";
-import { formatMinorUnits } from "../../lib/format";
-
-export function PlayHeader({
-  balanceMinor,
-  displayName,
-}: {
-  balanceMinor: number;
-  displayName?: string | null;
-}) {
+export function PlayHeader({ balance }: { balance: number }) {
   return (
-    <header className="hb-play-header">
-      <div className="hb-play-header__brand">
-        <Link href="/" className="hb-play-header__logo">
-          {tokens.brand.name}
-        </Link>
-        <span className="hb-play-header__demo">DEMO</span>
+    <header className="hb-ref__header">
+      <div>
+        <h1 className="hb-ref__logo">HILBALL</h1>
+        <small className="hb-ref__tag">FREE PLAY / VIRTUAL CREDITS</small>
       </div>
-      <div className="hb-play-header__meta">
-        <div className="hb-play-header__balance" title="Demo credits only">
-          <span className="hb-play-header__chip" aria-hidden />
-          <div className="hb-play-header__balance-copy">
-            <span className="hb-play-header__balance-label">Credits</span>
-            <strong>{formatMinorUnits(balanceMinor)}</strong>
-          </div>
-        </div>
-        {displayName ? (
-          <span className="hb-play-header__user">{displayName}</span>
-        ) : (
-          <Link href="/login" className="hb-play-header__signin">
-            Sign in
-          </Link>
-        )}
+      <div className="hb-ref__balance-wrap">
+        <small className="hb-ref__balance-label">BALANCE</small>
+        <strong className="hb-ref__balance" id="balance">
+          {Math.floor(balance).toLocaleString()}
+        </strong>
       </div>
-      <p className="hb-play-header__gate">Real-money wagering disabled</p>
     </header>
   );
 }

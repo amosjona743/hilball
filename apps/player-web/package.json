@@ -9,7 +9,7 @@
     "start": "next start -p 3000",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "echo \"lint stub: ok\"",
-    "test": "node --import tsx --test src/lib/betting/**/*.test.ts src/lib/**/*.test.ts"
+    "test": "node --import tsx --test src/lib/betting/**/*.test.ts src/lib/**/*.test.ts src/lib/virtual/**/*.test.ts"
   },
   "dependencies": {
     "@hilball/game-renderer": "workspace:*",
@@ -21,7 +21,8 @@
     "next": "^15.1.6",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "three": "^0.172.0"
+    "three": "^0.172.0",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@types/node": "^22.10.7",

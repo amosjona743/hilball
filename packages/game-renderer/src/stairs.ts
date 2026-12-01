@@ -2,39 +2,34 @@
  * Fixed endless staircase geometry helpers (world units).
  * Stairs do not move — the ball descends while the camera follows.
  *
- * Visual architecture (treads / risers / nosings / rails) is layered in
- * `Staircase.tsx`; these constants stay the ball-path contract.
+ * Layout: steps advance along +X and drop along −Y so a side-facing
+ * orthographic camera (looking from +Z) reads upper-left → lower-right.
+ * Step width spans Z for visible 3D depth. No step numbers.
  */
 
 export const STAIR = {
-  width: 4.2,
-  depth: 1.15,
-  rise: 0.48,
-  /** Horizontal advance per step along +Z. */
-  run: 1.15,
+  /** Tread width along camera depth (Z). */
+  width: 4.6,
+  depth: 1.05,
+  rise: 0.52,
+  /** Horizontal advance per step along +X (screen-right). */
+  run: 1.2,
   /** Visible window of steps around the ball. */
   visibleCount: 28,
   /** Tread slab thickness (visual only; surface Y unchanged). */
-  treadThickness: 0.11,
+  treadThickness: 0.14,
   /** Front nosing overhang past the riser face. */
-  nosing: 0.07,
+  nosing: 0.05,
   /** Vertical riser panel thickness. */
-  riserThickness: 0.07,
+  riserThickness: 0.08,
   /** Side stringer thickness. */
-  stringerThickness: 0.14,
-  /** Handrail height above tread surface. */
-  railHeight: 0.72,
+  stringerThickness: 0.16,
   /**
    * Fraction of each step spent rolling on the flat tread before the lip drop.
    * Drives both `stairSurfaceAt` and bounce ballistics.
    */
   flatFrac: 0.62,
 } as const;
-
-/** Human-facing step label for index 0..∞ (step 1 at the top). */
-export function stepDisplayNumber(index: number): number {
-  return Math.max(0, Math.floor(index)) + 1;
-}
 
 /** Descent pitch in radians (rise over run). */
 export function stairPitchRad(): number {
@@ -51,12 +46,12 @@ export interface StairStepTransform {
   position: { x: number; y: number; z: number };
 }
 
-/** World-space center of the tread for step `index` (0 = top). */
+/** World-space center of the tread for step `index` (0 = top / upper-left). */
 export function stairStepCenter(index: number): { x: number; y: number; z: number } {
   return {
-    x: 0,
+    x: index * STAIR.run,
     y: -index * STAIR.rise,
-    z: index * STAIR.run,
+    z: 0,
   };
 }
 
@@ -64,7 +59,12 @@ export function stairStepCenter(index: number): { x: number; y: number; z: numbe
  * Contact surface along progress: flat roll on the tread, then a lip drop to the next step.
  * Bounce ballistics layer airborne height on top; this is the solid stair geometry path.
  */
-export function stairSurfaceAt(progress: number): { x: number; y: number; z: number; stepIndex: number } {
+export function stairSurfaceAt(progress: number): {
+  x: number;
+  y: number;
+  z: number;
+  stepIndex: number;
+} {
   const clamped = Math.max(0, progress);
   const stepIndex = Math.floor(clamped);
   const frac = clamped - stepIndex;
@@ -74,10 +74,9 @@ export function stairSurfaceAt(progress: number): { x: number; y: number; z: num
   if (frac <= flat) {
     const u = frac / flat;
     return {
-      x: a.x,
+      x: a.x + (b.x - a.x) * (u * 0.88),
       y: a.y + STAIR.rise * 0.5,
-      // Travel most of the run on the flat tread before the nosing.
-      z: a.z + (b.z - a.z) * (u * 0.88),
+      z: a.z,
       stepIndex,
     };
   }
@@ -85,9 +84,9 @@ export function stairSurfaceAt(progress: number): { x: number; y: number; z: num
   // Smoothstep — soft leave at the lip, firm settle onto the next tread.
   const s = t * t * (3 - 2 * t);
   return {
-    x: a.x,
+    x: a.x + (b.x - a.x) * (0.88 + 0.12 * s),
     y: a.y + STAIR.rise * 0.5 + (b.y - a.y) * s,
-    z: a.z + (b.z - a.z) * (0.88 + 0.12 * s),
+    z: a.z,
     stepIndex,
   };
 }

@@ -28,7 +28,7 @@ function BallContactShadow({ getPose }: { getPose: () => BallPose }) {
   });
   return (
     <group ref={ref}>
-      <ContactShadows opacity={0.5} scale={10} blur={2.4} far={4} position={[0, 0, 0]} color="#000000" />
+      <ContactShadows opacity={0.45} scale={10} blur={2.4} far={4} position={[0, 0, 0]} color="#000000" />
     </group>
   );
 }
@@ -72,11 +72,11 @@ export function ArenaScene({ frame, getInput, quality, onFrame }: ArenaSceneProp
     const ball = f.ball.position;
     if (lightRef.current) {
       lightRef.current.position.set(ball.x, ball.y + 2.4, ball.z);
-      lightRef.current.intensity = 0.78 + f.ball.bounceNorm * 0.55 + f.ball.impactNorm * 0.35;
+      lightRef.current.intensity = 0.7 + f.ball.bounceNorm * 0.45 + f.ball.impactNorm * 0.3;
     }
     if (rimRef.current) {
-      rimRef.current.position.set(ball.x - 2.2, ball.y + 1.2, ball.z + 1.4);
-      rimRef.current.intensity = 0.4 + f.ball.speedNorm * 0.25;
+      rimRef.current.position.set(ball.x - 1.8, ball.y + 1.4, ball.z + 2.2);
+      rimRef.current.intensity = 0.35 + f.ball.speedNorm * 0.22;
     }
     const now = performance.now();
     if (onFrame && now - lastHudMs.current > 50) {
@@ -92,31 +92,30 @@ export function ArenaScene({ frame, getInput, quality, onFrame }: ArenaSceneProp
   return (
     <>
       <color attach="background" args={[ARENA_BRAND.background]} />
-      {/* Slightly longer fog so stone treads / rails stay readable mid-run. */}
-      <fog attach="fog" args={[fogColor, 16, 62]} />
-      <ambientLight intensity={0.28 * quality.envIntensity} />
+      <fog attach="fog" args={[fogColor, 18, 55]} />
+      <ambientLight intensity={0.42 * quality.envIntensity} />
       <hemisphereLight
-        args={[ARENA_BRAND.goldSoft, ARENA_BRAND.background, 0.34 * quality.envIntensity]}
+        args={[ARENA_BRAND.skyTop, ARENA_BRAND.skyBottom, 0.55 * quality.envIntensity]}
       />
+      {/* Key light from upper-left — matches reference gradient. */}
       <directionalLight
         castShadow={quality.shadows}
-        position={[6.5, 13, -4]}
-        intensity={1.7 * quality.envIntensity}
-        color={ARENA_BRAND.goldSoft}
+        position={[-4, 14, 10]}
+        intensity={1.35 * quality.envIntensity}
+        color="#d5e0ea"
         shadow-mapSize-width={quality.tier === "high" ? 2048 : 1024}
         shadow-mapSize-height={quality.tier === "high" ? 2048 : 1024}
         shadow-bias={-0.00018}
         shadow-normalBias={0.02}
       />
-      {/* Cool fill — brings out riser / stringer edges without washing gold. */}
-      <directionalLight position={[-6, 5, 7]} intensity={0.48 * quality.envIntensity} color="#7a8aaa" />
-      <directionalLight position={[2, 3, 10]} intensity={0.22 * quality.envIntensity} color="#c4b07a" />
+      <directionalLight position={[8, 6, 4]} intensity={0.4 * quality.envIntensity} color="#6a7f96" />
+      <directionalLight position={[2, 3, -6]} intensity={0.22 * quality.envIntensity} color="#c4b07a" />
       <pointLight
         ref={(node) => {
           lightRef.current = node;
         }}
         position={[initial.ball.position.x, initial.ball.position.y + 2.4, initial.ball.position.z]}
-        intensity={0.78}
+        intensity={0.7}
         color={ARENA_BRAND.gold}
         distance={16}
         decay={2}
@@ -125,14 +124,18 @@ export function ArenaScene({ frame, getInput, quality, onFrame }: ArenaSceneProp
         ref={(node) => {
           rimRef.current = node;
         }}
-        position={[initial.ball.position.x - 2.2, initial.ball.position.y + 1.2, initial.ball.position.z + 1.4]}
-        intensity={0.4}
+        position={[
+          initial.ball.position.x - 1.8,
+          initial.ball.position.y + 1.4,
+          initial.ball.position.z + 2.2,
+        ]}
+        intensity={0.35}
         color={ARENA_BRAND.goldSoft}
         distance={12}
         decay={2}
       />
       {quality.tier !== "low" ? (
-        <Environment preset={envPreset} environmentIntensity={0.62 * quality.envIntensity} />
+        <Environment preset={envPreset} environmentIntensity={0.48 * quality.envIntensity} />
       ) : null}
       <Staircase
         progress={initial.ball.progress}

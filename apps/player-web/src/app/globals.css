@@ -1,26 +1,22 @@
 :root {
-  --hb-bg: #080b10;
-  --hb-bg-elevated: #10151e;
-  --hb-bg-panel: #0c1119;
-  --hb-bg-inset: #070a0f;
-  --hb-gold: #d4af37;
-  --hb-gold-soft: #e6c76a;
-  --hb-gold-deep: #9a7b22;
-  --hb-gold-bright: #f0d978;
-  --hb-text: #f3efe6;
-  --hb-muted: rgba(243, 239, 230, 0.68);
-  --hb-border: rgba(212, 175, 55, 0.32);
-  --hb-border-strong: rgba(212, 175, 55, 0.55);
-  --hb-danger: #c45c5c;
-  --hb-success: #5aa87a;
-  --hb-radius: 14px;
-  --hb-radius-sm: 8px;
-  --hb-shadow-deep: 0 18px 40px rgba(0, 0, 0, 0.55);
-  --hb-shadow-inset: inset 0 1px 0 rgba(255, 245, 220, 0.06), inset 0 -1px 0 rgba(0, 0, 0, 0.45);
-  --hb-font-display: "Cinzel", "Times New Roman", serif;
-  --hb-font-body: "Figtree", "Segoe UI", sans-serif;
-  --hb-font-num: "Cormorant Garamond", "Times New Roman", serif;
-  --hb-noise: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  --hb-bg: #101217;
+  --hb-bg-elevated: #181c24;
+  --hb-bg-panel: #23262e;
+  --hb-bg-inset: #14161b;
+  --hb-gold: #f5c451;
+  --hb-gold-soft: #f5d77d;
+  --hb-gold-deep: #c78c27;
+  --hb-text: #ffffff;
+  --hb-muted: #aab2bf;
+  --hb-border: #393e48;
+  --hb-border-strong: #414957;
+  --hb-danger: #ff7474;
+  --hb-success: #218c48;
+  --hb-radius: 12px;
+  --hb-radius-sm: 7px;
+  --hb-font-display: "Segoe UI", "Helvetica Neue", system-ui, sans-serif;
+  --hb-font-body: "Segoe UI", "Helvetica Neue", system-ui, sans-serif;
+  --hb-font-num: "Segoe UI", "Helvetica Neue", system-ui, sans-serif;
 }
 
 * {
@@ -31,31 +27,11 @@ html,
 body {
   margin: 0;
   min-height: 100%;
-  background:
-    radial-gradient(ellipse 90% 55% at 50% -18%, rgba(212, 175, 55, 0.18), transparent 58%),
-    radial-gradient(ellipse 50% 40% at 85% 90%, rgba(154, 123, 34, 0.08), transparent 55%),
-    linear-gradient(180deg, #0d121b 0%, var(--hb-bg) 42%, #04060a 100%);
+  background: #101217;
   color: var(--hb-text);
   font-family: var(--hb-font-body);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-}
-
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  opacity: 0.035;
-  background-image: var(--hb-noise);
-  background-size: 180px 180px;
-  mix-blend-mode: soft-light;
-}
-
-body > * {
-  position: relative;
-  z-index: 1;
 }
 
 a {
@@ -80,29 +56,5 @@ input {
   to {
     opacity: 1;
     transform: translateY(0);
-  }
-}
-
-@keyframes hb-glow {
-  0%,
-  100% {
-    box-shadow:
-      0 0 0 1px rgba(212, 175, 55, 0.18),
-      0 12px 28px rgba(0, 0, 0, 0.35);
-  }
-  50% {
-    box-shadow:
-      0 0 0 1px rgba(212, 175, 55, 0.32),
-      0 16px 36px rgba(0, 0, 0, 0.42),
-      0 0 28px rgba(212, 175, 55, 0.12);
-  }
-}
-
-@keyframes hb-shimmer {
-  0% {
-    background-position: 120% 0;
-  }
-  100% {
-    background-position: -20% 0;
   }
 }

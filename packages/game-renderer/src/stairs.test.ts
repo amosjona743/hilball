@@ -4,7 +4,6 @@ import {
   STAIR,
   stairPitchRad,
   stairSlopeLength,
-  stepDisplayNumber,
   stairStepCenter,
   stairSurfaceAt,
   visibleStairTransforms,
@@ -14,7 +13,6 @@ describe("stair architecture helpers", () => {
   it("keeps realistic tread proportions on the ball-path contract", () => {
     assert.ok(STAIR.treadThickness < STAIR.rise);
     assert.ok(STAIR.nosing > 0);
-    assert.ok(STAIR.railHeight > STAIR.rise);
     assert.ok(STAIR.flatFrac > 0.4 && STAIR.flatFrac < 0.85);
   });
 
@@ -25,6 +23,16 @@ describe("stair architecture helpers", () => {
     assert.ok(Math.abs(stairSlopeLength(10) - 10 * Math.hypot(STAIR.rise, STAIR.run)) < 1e-9);
   });
 
+  it("descends along +X / −Y for side-facing UL→LR orthographic view", () => {
+    const a = stairStepCenter(0);
+    const b = stairStepCenter(5);
+    assert.equal(a.x, 0);
+    assert.ok(a.y === 0);
+    assert.ok(b.x > a.x);
+    assert.ok(b.y < a.y);
+    assert.equal(b.z, 0);
+  });
+
   it("keeps tread surface Y flat across the roll portion", () => {
     const c = stairStepCenter(3);
     const top = c.y + STAIR.rise * 0.5;
@@ -33,6 +41,7 @@ describe("stair architecture helpers", () => {
     assert.equal(a.stepIndex, 3);
     assert.ok(Math.abs(a.y - top) < 1e-9);
     assert.ok(Math.abs(b.y - top) < 1e-9);
+    assert.ok(b.x > a.x);
   });
 
   it("drops Y only after the tread lip", () => {
@@ -41,11 +50,6 @@ describe("stair architecture helpers", () => {
     const next = stairSurfaceAt(6);
     assert.ok(midDrop.y < atLip.y);
     assert.ok(Math.abs(next.y - (stairStepCenter(6).y + STAIR.rise * 0.5)) < 1e-9);
-  });
-
-  it("numbers steps from 1 at the top, coherent with index", () => {
-    assert.equal(stepDisplayNumber(0), 1);
-    assert.equal(stepDisplayNumber(11), 12);
   });
 
   it("returns a contiguous visible window", () => {

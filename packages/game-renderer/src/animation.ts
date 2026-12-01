@@ -31,6 +31,11 @@ export interface ArenaVisualInput {
   /** Seconds since crash for shoot-away (client clock OK once phase is crashed). */
   crashElapsedSec?: number;
   /**
+   * Optional stair progress override (virtual / local visual demos).
+   * When set, wins over multiplier→progress mapping. Never used for money.
+   */
+  stairProgress?: number;
+  /**
    * Client visual clock (ms) for idle / countdown micro-motion.
    * Cosmetic only — never used for money.
    */
@@ -160,7 +165,7 @@ function bounceOffset(
   };
 }
 
-/** No-slip roll matching path length; bank only while airborne. */
+/** No-slip roll matching path length along +X descent; bank only while airborne. */
 function rollRotation(
   progress: number,
   reduced: boolean,
@@ -169,11 +174,11 @@ function rollRotation(
 ): Vec3 {
   if (reduced) return { x: 0, y: 0, z: 0 };
   const distance = progress * Math.hypot(STAIR.run, STAIR.rise);
-  const pitch = -distance / BALL_RADIUS;
-  // Tiny yaw from stair pitch — no sine wobble.
-  const yaw = progress * 0.04;
+  // Roll around Z because travel is primarily along +X in the side view.
+  const roll = -distance / BALL_RADIUS;
+  const yaw = progress * 0.03;
   const bank = bounceNorm > 0.05 ? bounceNorm * (0.08 + speedNorm * 0.1) : 0;
-  return { x: pitch, y: yaw, z: bank };
+  return { x: bank, y: yaw, z: roll };
 }
 
 /**
@@ -199,20 +204,19 @@ function shootAwayPose(
     };
   }
   const t = Math.max(0, crashElapsedSec);
-  // Near-instant ramp to bullet speed, then ballistic arc (still readable on camera).
-  const ramp = 1 - Math.exp(-t * 22);
-  const vx = 18 + speedNorm * 6;
-  const vz = 5.5 + speedNorm * 2;
-  const vy0 = 7.2;
-  const g = 14;
+  // Sudden downward/right acceleration matching reference disappear (UL→LR).
+  const ramp = 1 - Math.exp(-t * 18);
+  const vx = 22 + speedNorm * 8;
+  const vy0 = -2.5;
+  const g = 28;
   const drift = ramp * t;
   return {
     position: {
       x: surface.x + vx * drift,
       y: surface.y + vy0 * drift - 0.5 * g * drift * drift,
-      z: surface.z + vz * drift,
+      z: surface.z,
     },
-    rotation: { x: t * 18, y: t * 9, z: t * 14 },
+    rotation: { x: t * 10, y: t * 8, z: t * 22 },
     onStair: false,
     progress: crashProgress,
     bounceNorm: 0,
@@ -261,15 +265,22 @@ export function computeArenaFrame(input: ArenaVisualInput): ArenaFrame {
   const reduced = Boolean(input.reducedMotion);
   const bounceEnabled = input.bounceEnabled !== false;
   const displayMultiplierBp = Math.max(100, Math.floor(input.multiplierBp));
-  const runningProgress = progressFromMultiplierBp(displayMultiplierBp);
+  const mappedProgress = progressFromMultiplierBp(displayMultiplierBp);
+  const runningProgress =
+    typeof input.stairProgress === "number" && Number.isFinite(input.stairProgress)
+      ? Math.max(0, input.stairProgress)
+      : mappedProgress;
   const visualClockMs = input.visualClockMs ?? input.elapsedMs ?? 0;
 
   if (input.phase === "crashed" || input.phase === "results") {
     const crashBp = input.crashMultiplierBp;
     const crashDrivenByServer = crashBp != null && Number.isFinite(crashBp) && crashBp >= 100;
-    const crashProgress = crashDrivenByServer
-      ? progressFromMultiplierBp(crashBp as number)
-      : runningProgress;
+    const crashProgress =
+      typeof input.stairProgress === "number" && Number.isFinite(input.stairProgress)
+        ? Math.max(0, input.stairProgress)
+        : crashDrivenByServer
+          ? progressFromMultiplierBp(crashBp as number)
+          : runningProgress;
     const priorSpeed = speedNormFromProgress(crashProgress);
     const ball = shootAwayPose(
       crashProgress,
@@ -322,11 +333,11 @@ export function computeArenaFrame(input: ArenaVisualInput): ArenaFrame {
   return {
     displayMultiplierBp,
     ball,
-    // Camera looks slightly down-stair so tread numbers + contacts read clearly.
+    // Side-facing ortho tracks the ball with a slight lead down the flight.
     cameraTarget: {
-      x: surface.x,
-      y: surface.y + 1.15 + speedNorm * 0.2,
-      z: surface.z + 0.45 + speedNorm * 0.55,
+      x: surface.x + 0.35 + speedNorm * 0.4,
+      y: surface.y + 1.05 + speedNorm * 0.15,
+      z: surface.z,
     },
     camera: {
       shake: hop.impact * (0.14 + speedNorm * 0.18),
