@@ -12,6 +12,8 @@ export { ARENA_BRAND, type ArenaBrand } from "./brand.js";
 
 export {
   STAIR,
+  stairPitchRad,
+  stairSlopeLength,
   stairStepCenter,
   stairSurfaceAt,
   visibleStairTransforms,
