@@ -25,10 +25,19 @@ Companion to [README.md](./README.md). Keep this short and operational.
 | Check | Expect |
 |-------|--------|
 | `GET /health` | `status` ok/degraded; `details.realMoneyEnabled === false` |
-| `GET /product-gates` | `realMoneyEnabled: false` |
+| `GET /product-gates` | `realMoneyEnabled: false`, `paymentsEnabled: false` |
 | `GET /rounds/math-config` | `math-v1`, `realMoneyEnabled: false` |
-| Auth register/login | Demo account only |
-| `POST /rounds/bets` | `501` until betting ships |
+| Auth register/login | Demo account only (`isDemoAccount: true`) |
+| `POST /bets` · `POST /bets/:id/cashout` | DEMO only; server-authoritative multiplier |
+| `WS /rounds/sync?access_token=` | `hello` + `round_snapshot` (+ ticks when Redis up) |
+| `POST /payments/intents` | `403` payments disabled |
+| Admin bootstrap | `ADMIN_BOOTSTRAP_*` creates first `SUPER_ADMIN` in non-prod |
+
+### Local smoke notes
+
+- Compose boots Postgres + Redis + API; run `round-engine`, `settlement-worker`, `player-web`, and `admin-web` via `pnpm dev:*` (or extend Compose) for a full FREE DEMO loop.
+- If Docker is unavailable, Option B in the root README (local Postgres/Redis + `pnpm dev:*`) is equivalent for demo smoke.
+- API and settlement-worker must share `@hilball/wallet-ledger` idempotency keys (`bet:<id>:win` / `bet:<id>:loss`) so cash-out and crash settlement never double-release holds.
 
 ## Rollback
 

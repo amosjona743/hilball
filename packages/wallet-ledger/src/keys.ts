@@ -16,6 +16,15 @@ export function betLossKey(betId: string): string {
   return `bet:${betId}:loss`;
 }
 
+/** Pre-alignment API keys — still recognized so settlement stays idempotent. */
+export function legacyBetWinKey(betId: string): string {
+  return `bet_win:${betId}`;
+}
+
+export function legacyBetLossKey(betId: string): string {
+  return `bet_lose:${betId}`;
+}
+
 export function demoTopUpKey(walletId: string, nonce: string): string {
   return `wallet:${walletId}:demo-top-up:${nonce}`;
 }

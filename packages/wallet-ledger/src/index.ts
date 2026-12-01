@@ -46,6 +46,8 @@ export {
   betCancelKey,
   betWinKey,
   betLossKey,
+  legacyBetWinKey,
+  legacyBetLossKey,
   demoTopUpKey,
   roundSettlementKey,
 } from "./keys.js";

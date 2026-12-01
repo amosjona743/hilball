@@ -13,7 +13,12 @@ import {
   toMultiplierBp,
 } from "@hilball/game-math";
 import { validatePlaceBetInput } from "@hilball/validation";
-import { toWalletPublic } from "@hilball/wallet-ledger";
+import {
+  betHoldKey,
+  betLossKey,
+  betWinKey,
+  toWalletPublic,
+} from "@hilball/wallet-ledger";
 import { AuditAction, BetStatus as PrismaBetStatus, RoundStatus as PrismaRoundStatus, WalletMode } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { WalletService } from "../wallet/wallet.service";
@@ -104,7 +109,9 @@ export class BetsService {
       );
     }
 
-    const holdKey = `bet_hold:${input.idempotencyKey}`;
+    // Create bet id first so hold ledger can reference it with the canonical key.
+    const betId = `bet_${input.idempotencyKey}`.slice(0, 64);
+    const holdKey = betHoldKey(betId);
     const priorHold = await this.prisma.ledgerEntry.findUnique({ where: { idempotencyKey: holdKey } });
     if (priorHold?.referenceId) {
       const priorBet = await this.prisma.bet.findUnique({
@@ -117,8 +124,6 @@ export class BetsService {
       }
     }
 
-    // Create bet id first so hold ledger can reference it.
-    const betId = `bet_${input.idempotencyKey}`.slice(0, 64);
     const walletBefore = await this.wallets.getOrCreateDemoWallet(userId);
 
     // Place hold then create bet row in a coordinated flow.
@@ -240,7 +245,7 @@ export class BetsService {
     }
 
     const payoutMinor = cashOutPayoutMinor(bet.stakeMinor, toMultiplierBp(multiplierBp));
-    const cashOutKey = `bet_win:${bet.id}`;
+    const cashOutKey = betWinKey(bet.id);
 
     await this.wallets.settleDemoCashOut({
       walletId: bet.walletId,
@@ -311,7 +316,7 @@ export class BetsService {
       await this.wallets.forfeitDemoHold({
         walletId: bet.walletId,
         heldMinor: bet.stakeMinor,
-        idempotencyKey: `bet_lose:${bet.id}`,
+        idempotencyKey: betLossKey(bet.id),
         referenceType: "bet_loss",
         referenceId: bet.id,
       });
