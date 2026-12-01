@@ -1,9 +1,10 @@
 /**
  * Fixed endless staircase geometry helpers (world units).
- * Stairs do not move — the ball descends while the camera follows.
+ * Stairs are 100% stationary in world space — never translate/rotate/recycle.
+ * Only the ball and tracking camera move.
  *
  * Layout: steps advance along +X and drop along −Y so a side-facing
- * orthographic camera (looking from +Z) reads upper-left → lower-right.
+ * orthographic camera reads upper-left → lower-right.
  * Step width spans Z for visible 3D depth. No step numbers.
  */
 
@@ -14,8 +15,11 @@ export const STAIR = {
   rise: 0.95,
   /** Horizontal advance per step along +X (screen-right). */
   run: 1.85,
-  /** Visible window of steps around the ball. */
-  visibleCount: 18,
+  /**
+   * Default number of fixed steps built once in world space.
+   * Must cover the longest virtual/demo descent without recycling.
+   */
+  visibleCount: 96,
   /** Tread slab thickness (visual only; surface Y unchanged). */
   treadThickness: 0.22,
   /** Front nosing overhang past the riser face. */
@@ -91,18 +95,27 @@ export function stairSurfaceAt(progress: number): {
   };
 }
 
-/** Transforms for a sliding window of stairs centered near `progress`. */
-export function visibleStairTransforms(
-  progress: number,
-  count: number = STAIR.visibleCount,
-): StairStepTransform[] {
-  const center = Math.max(0, Math.floor(progress));
-  const half = Math.floor(count / 2);
-  const start = Math.max(0, center - half);
+/**
+ * Fixed stair transforms from index 0 .. count-1.
+ * Positions never depend on ball progress — stairs stay put in world space.
+ */
+export function fixedStairTransforms(count: number = STAIR.visibleCount): StairStepTransform[] {
+  const n = Math.max(1, Math.floor(count));
   const out: StairStepTransform[] = [];
-  for (let i = 0; i < count; i += 1) {
-    const index = start + i;
-    out.push({ index, position: stairStepCenter(index) });
+  for (let i = 0; i < n; i += 1) {
+    out.push({ index: i, position: stairStepCenter(i) });
   }
   return out;
+}
+
+/**
+ * @deprecated Prefer `fixedStairTransforms`. Kept for callers that previously
+ * used a sliding window; now always returns a fixed 0..count-1 flight so
+ * stairs never appear to scroll with progress.
+ */
+export function visibleStairTransforms(
+  _progress: number,
+  count: number = STAIR.visibleCount,
+): StairStepTransform[] {
+  return fixedStairTransforms(count);
 }

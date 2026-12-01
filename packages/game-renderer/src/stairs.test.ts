@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   STAIR,
+  fixedStairTransforms,
   stairPitchRad,
   stairSlopeLength,
   stairStepCenter,
@@ -52,11 +53,21 @@ describe("stair architecture helpers", () => {
     assert.ok(Math.abs(next.y - (stairStepCenter(6).y + STAIR.rise * 0.5)) < 1e-9);
   });
 
-  it("returns a contiguous visible window", () => {
-    const steps = visibleStairTransforms(12, 8);
-    assert.equal(steps.length, 8);
-    for (let i = 1; i < steps.length; i += 1) {
-      assert.equal(steps[i]!.index, steps[i - 1]!.index + 1);
-    }
+  it("builds a fixed 0..n-1 flight that never depends on progress", () => {
+    const a = fixedStairTransforms(8);
+    const b = visibleStairTransforms(12, 8);
+    const c = visibleStairTransforms(40, 8);
+    assert.equal(a.length, 8);
+    assert.equal(a[0]!.index, 0);
+    assert.equal(a[7]!.index, 7);
+    // Progress must not shift the flight — stairs stay stationary in world space.
+    assert.deepEqual(
+      b.map((s) => s.position),
+      a.map((s) => s.position),
+    );
+    assert.deepEqual(
+      c.map((s) => s.position),
+      a.map((s) => s.position),
+    );
   });
 });

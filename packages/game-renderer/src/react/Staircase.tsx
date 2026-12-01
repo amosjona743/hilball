@@ -1,21 +1,26 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useMemo } from "react";
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from "three";
 import { ARENA_BRAND } from "../brand.js";
 import {
   STAIR,
+  fixedStairTransforms,
   stairPitchRad,
   stairSlopeLength,
   stairStepCenter,
-  visibleStairTransforms,
 } from "../stairs.js";
 
 export interface StaircaseProps {
-  /** Fractional stair progress used to recycle the fixed endless window. */
+  /**
+   * @deprecated Ignored. Stairs are stationary; progress must not move meshes.
+   */
   progress?: number;
+  /**
+   * @deprecated Ignored. Stairs are stationary; progress must not move meshes.
+   */
   getProgress?: () => number;
+  /** Fixed step count built once in world space (no recycling). */
   stairCount?: number;
   /** Extra architectural detail (stringers / fill). Numbers are never shown. */
   detailLips?: boolean;
@@ -37,7 +42,6 @@ function createStoneMaps(): { map: CanvasTexture; roughnessMap: CanvasTexture } 
   rctx.fillStyle = "#b0b0b0";
   rctx.fillRect(0, 0, size, size);
 
-  // Soft grain only — avoid streaky wear maps that fight the reference flat stone.
   for (let i = 0; i < 1800; i += 1) {
     const x = Math.random() * size;
     const y = Math.random() * size;
@@ -64,34 +68,15 @@ function createStoneMaps(): { map: CanvasTexture; roughnessMap: CanvasTexture } 
 }
 
 /**
- * Fixed grey-stone staircase. Steps never move in world space; only the
- * recycled window around the ball updates. No numbers, rails, or brass trim.
+ * Grey-stone staircase fixed in world space.
+ * Meshes are built once and never translate/rotate/recycle with the ball.
+ * Only the ball and orthographic tracking camera may move.
  */
 export function Staircase({
-  progress = 0,
-  getProgress,
   stairCount = STAIR.visibleCount,
   detailLips = true,
 }: StaircaseProps) {
-  const lastCenter = useRef(-1);
-  const [version, setVersion] = useState(0);
-
-  useFrame(() => {
-    const p = getProgress ? getProgress() : progress;
-    const center = Math.max(0, Math.floor(p));
-    if (center !== lastCenter.current) {
-      lastCenter.current = center;
-      setVersion((v) => v + 1);
-    }
-  });
-
-  const steps = useMemo(() => {
-    const p = lastCenter.current < 0 ? progress : lastCenter.current;
-    return visibleStairTransforms(p, stairCount);
-    // version bumps when the window should recycle
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [version, stairCount]);
-
+  const steps = useMemo(() => fixedStairTransforms(stairCount), [stairCount]);
   const maps = useMemo(() => createStoneMaps(), []);
 
   const treadMaterial = useMemo(() => {
@@ -136,11 +121,9 @@ export function Staircase({
   );
 
   const pitch = stairPitchRad();
-  const windowStart = steps[0]?.index ?? 0;
-  const windowEnd = steps[steps.length - 1]?.index ?? 0;
-  const spanSteps = Math.max(1, windowEnd - windowStart + 1);
+  const spanSteps = Math.max(1, steps.length);
   const slopeLen = stairSlopeLength(spanSteps);
-  const mid = stairStepCenter(windowStart + (spanSteps - 1) / 2);
+  const mid = stairStepCenter((spanSteps - 1) / 2);
   const stringerY = mid.y - STAIR.rise * 0.15;
   const stringerX = mid.x;
 
@@ -150,24 +133,20 @@ export function Staircase({
         const { x, y, z } = step.position;
         const treadTop = y + STAIR.rise * 0.5;
         const treadY = treadTop - STAIR.treadThickness * 0.5;
-        // Nosing overhangs toward +X (descent direction).
         const treadX = x + STAIR.nosing * 0.35;
         const riserX = x - STAIR.depth * 0.5 + STAIR.riserThickness * 0.5;
         return (
           <group key={step.index}>
-            {/* Solid masonry body under the tread (reference fill / cliff). */}
             <mesh position={[x + STAIR.depth * 0.15, y - STAIR.rise * 0.85, z]} receiveShadow>
               <boxGeometry args={[STAIR.depth * 1.35, STAIR.rise * 2.4, STAIR.width * 0.98]} />
               <meshStandardMaterial {...fillMaterial} />
             </mesh>
-            {/* Tread slab. */}
             <mesh position={[treadX, treadY, z]} castShadow receiveShadow>
               <boxGeometry
                 args={[STAIR.depth + STAIR.nosing, STAIR.treadThickness, STAIR.width]}
               />
               <meshStandardMaterial {...treadMaterial} />
             </mesh>
-            {/* Vertical riser. */}
             <mesh position={[riserX, y, z]} castShadow receiveShadow>
               <boxGeometry args={[STAIR.riserThickness, STAIR.rise, STAIR.width * 0.995]} />
               <meshStandardMaterial {...riserMaterial} />
@@ -189,10 +168,9 @@ export function Staircase({
         );
       })}
 
-      {/* Side stringers along the descent slope (stone, not brass). */}
       {([-1, 1] as const).map((side) => (
         <mesh
-          key={`stringer-${side}-${windowStart}`}
+          key={`stringer-${side}`}
           position={[
             stringerX,
             stringerY,

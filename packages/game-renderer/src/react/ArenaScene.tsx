@@ -138,8 +138,6 @@ export function ArenaScene({ frame, getInput, quality, onFrame }: ArenaSceneProp
         <Environment preset={envPreset} environmentIntensity={0.48 * quality.envIntensity} />
       ) : null}
       <Staircase
-        progress={initial.ball.progress}
-        getProgress={() => frameRef.current.ball.progress}
         stairCount={quality.stairCount}
         detailLips={quality.tier !== "low"}
       />

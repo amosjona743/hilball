@@ -16,6 +16,7 @@ export {
   stairSlopeLength,
   stairStepCenter,
   stairSurfaceAt,
+  fixedStairTransforms,
   visibleStairTransforms,
   type StairStepTransform,
 } from "./stairs.js";
