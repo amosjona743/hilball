@@ -12,6 +12,8 @@ import {
   applyHold,
   creditWin,
   forfeitHold,
+  legacyBetLossKey,
+  legacyBetWinKey,
   toWalletPublic,
   type WalletBalance,
 } from "@hilball/wallet-ledger";
@@ -199,6 +201,14 @@ export class WalletService {
     return toBalance(updated);
   }
 
+  private async findLedgerByKeys(keys: string[]) {
+    for (const idempotencyKey of keys) {
+      const existing = await this.prisma.ledgerEntry.findUnique({ where: { idempotencyKey } });
+      if (existing) return existing;
+    }
+    return null;
+  }
+
   async settleDemoCashOut(input: {
     walletId: string;
     userId: string;
@@ -209,9 +219,10 @@ export class WalletService {
     referenceId: string;
   }): Promise<WalletBalance> {
     this.assertDemoPlayEnabled();
-    const existing = await this.prisma.ledgerEntry.findUnique({
-      where: { idempotencyKey: input.idempotencyKey },
-    });
+    const existing = await this.findLedgerByKeys([
+      input.idempotencyKey,
+      legacyBetWinKey(input.referenceId),
+    ]);
     if (existing) {
       const current = await this.prisma.wallet.findUniqueOrThrow({ where: { id: input.walletId } });
       return toBalance(current);
@@ -266,9 +277,10 @@ export class WalletService {
     referenceId: string;
   }): Promise<WalletBalance> {
     this.assertDemoPlayEnabled();
-    const existing = await this.prisma.ledgerEntry.findUnique({
-      where: { idempotencyKey: input.idempotencyKey },
-    });
+    const existing = await this.findLedgerByKeys([
+      input.idempotencyKey,
+      legacyBetLossKey(input.referenceId),
+    ]);
     if (existing) {
       const current = await this.prisma.wallet.findUniqueOrThrow({ where: { id: input.walletId } });
       return toBalance(current);

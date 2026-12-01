@@ -27,6 +27,8 @@ import {
   betLossKey,
   betWinKey,
   demoTopUpKey,
+  legacyBetLossKey,
+  legacyBetWinKey,
 } from "./keys.js";
 import { assertPositiveMinor } from "./money.js";
 
@@ -175,11 +177,15 @@ export class IdempotentLedger {
     betId: string;
     idempotencyKey?: string;
   }): Promise<LedgerPostResult> {
+    const canonical = input.idempotencyKey ?? betWinKey(input.betId);
+    const idempotencyKey = await this.resolveIdempotencyKey(canonical, [
+      legacyBetWinKey(input.betId),
+    ]);
     const posting = betWinPosting({
       stakeMinor: input.stakeMinor,
       payoutMinor: input.payoutMinor,
       betId: input.betId,
-      idempotencyKey: input.idempotencyKey ?? betWinKey(input.betId),
+      idempotencyKey,
     });
     return this.post(input.walletId, posting);
   }
@@ -190,12 +196,28 @@ export class IdempotentLedger {
     betId: string;
     idempotencyKey?: string;
   }): Promise<LedgerPostResult> {
+    const canonical = input.idempotencyKey ?? betLossKey(input.betId);
+    const idempotencyKey = await this.resolveIdempotencyKey(canonical, [
+      legacyBetLossKey(input.betId),
+    ]);
     const posting = betLossPosting({
       stakeMinor: input.stakeMinor,
       betId: input.betId,
-      idempotencyKey: input.idempotencyKey ?? betLossKey(input.betId),
+      idempotencyKey,
     });
     return this.post(input.walletId, posting);
+  }
+
+  /** Prefer an already-written key (canonical or legacy alias) so replays never double-post. */
+  private async resolveIdempotencyKey(
+    canonical: string,
+    aliases: string[],
+  ): Promise<string> {
+    for (const key of [canonical, ...aliases]) {
+      const existing = await this.store.findByIdempotencyKey(key);
+      if (existing) return key;
+    }
+    return canonical;
   }
 
   async demoTopUp(input: {

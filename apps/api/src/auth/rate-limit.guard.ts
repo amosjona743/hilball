@@ -19,12 +19,15 @@ interface Bucket {
 @Injectable()
 export class AuthRateLimitGuard implements CanActivate {
   private readonly buckets = new Map<string, Bucket>();
-  private readonly limit: number;
-  private readonly windowMs: number;
+  /** Defaults for Nest DI (no constructor params — primitives break inject metadata). */
+  private limit = 20;
+  private windowMs = 60_000;
 
-  constructor(limit = 20, windowMs = 60_000) {
+  /** Test helper to tighten windows without Nest mistaking numbers for providers. */
+  withLimits(limit: number, windowMs: number): this {
     this.limit = limit;
     this.windowMs = windowMs;
+    return this;
   }
 
   canActivate(context: ExecutionContext): boolean {

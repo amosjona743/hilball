@@ -19,7 +19,7 @@ function mockContext(ip: string, path: string) {
 
 describe("AuthRateLimitGuard", () => {
   it("allows traffic under the limit and blocks after", () => {
-    const guard = new AuthRateLimitGuard(3, 60_000);
+    const guard = new AuthRateLimitGuard().withLimits(3, 60_000);
     const ctx = mockContext("1.2.3.4", "/auth/login");
     assert.equal(guard.canActivate(ctx as never), true);
     assert.equal(guard.canActivate(ctx as never), true);

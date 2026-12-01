@@ -195,6 +195,32 @@ describe("IdempotentLedger", () => {
     assert.equal(replay.balance.heldMinor, 0);
   });
 
+  it("treats legacy API win/loss keys as already settled", async () => {
+    const store = new InMemoryLedgerStore();
+    store.seedWallet(demoWallet());
+    const ledger = new IdempotentLedger(store);
+
+    await ledger.reserveBet({ walletId: "w1", stakeMinor: 400, betId: "bet-legacy" });
+    // Simulate pre-alignment API cash-out key.
+    await ledger.payoutWin({
+      walletId: "w1",
+      stakeMinor: 400,
+      payoutMinor: 800,
+      betId: "bet-legacy",
+      idempotencyKey: "bet_win:bet-legacy",
+    });
+
+    const replay = await ledger.payoutWin({
+      walletId: "w1",
+      stakeMinor: 400,
+      payoutMinor: 800,
+      betId: "bet-legacy",
+    });
+    assert.equal(replay.created, false);
+    assert.equal(replay.balance.availableMinor, 10_400);
+    assert.equal(replay.balance.heldMinor, 0);
+  });
+
   it("blocks REAL wallets", async () => {
     const store = new InMemoryLedgerStore();
     assert.throws(() =>
