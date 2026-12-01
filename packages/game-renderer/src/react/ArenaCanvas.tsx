@@ -17,6 +17,7 @@ import {
   type QualityTier,
 } from "../quality.js";
 import { ARENA_BRAND } from "../brand.js";
+import { ArenaSfx } from "../audio.js";
 import { ArenaScene } from "./ArenaScene.js";
 
 export interface ArenaCanvasProps {
@@ -35,6 +36,12 @@ export interface ArenaCanvasProps {
   overlay?: ReactNode;
   /** Throttled visual-frame callback for HUD / contract asserts. */
   onFrame?: (frame: ArenaFrame, quality: QualitySettings) => void;
+  /**
+   * Optional SFX. Off by default; enable from a user gesture path.
+   * Honors prefers-reduced-motion (forced off when reduce is set).
+   */
+  soundEnabled?: boolean;
+  soundVolume?: number;
 }
 
 /**
@@ -49,10 +56,13 @@ export function ArenaCanvas({
   style,
   overlay,
   onFrame,
+  soundEnabled = false,
+  soundVolume = 0.55,
 }: ArenaCanvasProps) {
   const [reducedMotion, setReducedMotion] = useState(false);
   const onFrameRef = useRef(onFrame);
   onFrameRef.current = onFrame;
+  const sfxRef = useRef<ArenaSfx | null>(null);
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -61,6 +71,23 @@ export function ArenaCanvas({
     mq.addEventListener("change", sync);
     return () => mq.removeEventListener("change", sync);
   }, []);
+
+  useEffect(() => {
+    const sfx = new ArenaSfx({ enabled: false, volume: soundVolume });
+    sfxRef.current = sfx;
+    return () => {
+      sfx.dispose();
+      sfxRef.current = null;
+    };
+  }, [soundVolume]);
+
+  useEffect(() => {
+    const sfx = sfxRef.current;
+    if (!sfx) return;
+    const allow = soundEnabled && !reducedMotion;
+    sfx.setEnabled(allow);
+    if (allow) void sfx.unlock();
+  }, [soundEnabled, reducedMotion]);
 
   const quality = useMemo(() => {
     const nav = typeof navigator !== "undefined" ? navigator : undefined;
@@ -86,6 +113,7 @@ export function ArenaCanvas({
     return {
       ...raw,
       reducedMotion: reducedMotion || Boolean(raw.reducedMotion),
+      visualClockMs: raw.visualClockMs ?? performance.now(),
     };
   };
 
@@ -103,15 +131,25 @@ export function ArenaCanvas({
     <div className={className} style={shellStyle} data-hilball-arena="true">
       <Canvas
         dpr={[1, quality.dprMax]}
-        gl={{ antialias: quality.antialias, alpha: false, powerPreference: "high-performance" }}
+        gl={{
+          antialias: quality.antialias,
+          alpha: false,
+          powerPreference: "high-performance",
+        }}
+        onCreated={({ gl }) => {
+          gl.toneMappingExposure = 1.12;
+        }}
         shadows={quality.shadows}
-        camera={{ fov: 42, near: 0.1, far: 120, position: [3, 3, -5] }}
+        camera={{ fov: 42, near: 0.1, far: 140, position: [3.2, 3.1, -5.2] }}
         style={{ width: "100%", height: "100%", display: "block" }}
       >
         <ArenaScene
           getInput={resolveInput}
           quality={quality}
-          onFrame={(frame, q) => onFrameRef.current?.(frame, q)}
+          onFrame={(frame, q) => {
+            sfxRef.current?.sync(frame);
+            onFrameRef.current?.(frame, q);
+          }}
         />
       </Canvas>
       {overlay ? (
@@ -129,7 +167,7 @@ export function ArenaCanvas({
       ) : null}
       <span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>
         prefers-reduced-motion: {prefersReducedMotion() ? "reduce" : "no-preference"}; quality:{" "}
-        {quality.tier}
+        {quality.tier}; sfx: {soundEnabled && !reducedMotion ? "on" : "off"}
       </span>
     </div>
   );

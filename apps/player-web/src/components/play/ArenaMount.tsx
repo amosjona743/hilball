@@ -49,6 +49,8 @@ export function ArenaMount({
   crashMultiplierBp,
   startedAt,
   crashedAt,
+  soundEnabled = false,
+  onToggleSound,
 }: {
   roundId: string | null;
   status: RoundStatus | null;
@@ -56,6 +58,8 @@ export function ArenaMount({
   crashMultiplierBp: number | null;
   startedAt: string | null;
   crashedAt: string | null;
+  soundEnabled?: boolean;
+  onToggleSound?: () => void;
 }) {
   const crashStartedMs = useRef<number | null>(null);
   const phase = phaseFromStatus(status);
@@ -85,6 +89,7 @@ export function ArenaMount({
         phase === "crashed" || phase === "results" ? crashMultiplierBp : null,
       elapsedMs,
       crashElapsedSec,
+      visualClockMs: now,
       bounceEnabled: true,
     };
   }, [phase, displayMultiplierBp, crashMultiplierBp, startedAt]);
@@ -103,12 +108,27 @@ export function ArenaMount({
         </strong>
         <span className="hb-arena__note">{note}</span>
       </div>
+      {onToggleSound ? (
+        <button
+          type="button"
+          className="hb-arena__sfx"
+          aria-pressed={soundEnabled}
+          aria-label={soundEnabled ? "Mute arena sound effects" : "Enable arena sound effects"}
+          onClick={onToggleSound}
+        >
+          {soundEnabled ? "SFX on" : "SFX off"}
+        </button>
+      ) : null}
       <div
         id={ARENA_MOUNT_ID}
         className="hb-arena__mount"
         {...{ [ARENA_MOUNT_ATTR]: "r3f" }}
       >
-        <ArenaCanvas getInput={getInput} style={{ minHeight: "100%", height: "100%" }} />
+        <ArenaCanvas
+          getInput={getInput}
+          soundEnabled={soundEnabled}
+          style={{ minHeight: "100%", height: "100%" }}
+        />
       </div>
     </section>
   );

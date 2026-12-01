@@ -42,6 +42,8 @@ export {
   type Vec3,
 } from "./animation.js";
 
+export { ArenaSfx, type ArenaSfxOptions } from "./audio.js";
+
 /** Legacy stub shape kept for early Phase 1 consumers. */
 export interface RenderFrame {
   elapsedMs: number;
