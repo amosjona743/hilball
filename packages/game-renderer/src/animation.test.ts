@@ -29,6 +29,20 @@ describe("game-renderer animation (visual only)", () => {
     assert.equal(frame.crashDrivenByServer, false);
     assert.equal(frame.ball.onStair, true);
     assert.ok(frame.ball.position.y < 1);
+    assert.ok(frame.ball.speedNorm >= 0 && frame.ball.speedNorm <= 1);
+    assert.ok(frame.camera.lag > 0);
+  });
+
+  it("adds bounce energy and impact pulses while descending", () => {
+    const midHop = computeArenaFrame({
+      phase: "running",
+      multiplierBp: 160,
+      crashMultiplierBp: null,
+      elapsedMs: 5_000,
+      bounceEnabled: true,
+    });
+    assert.ok(midHop.ball.bounceNorm >= 0);
+    assert.ok(midHop.ball.impactNorm >= 0 && midHop.ball.impactNorm <= 1);
   });
 
   it("does not invent a server crash when crashMultiplierBp is missing", () => {
@@ -60,6 +74,28 @@ describe("game-renderer animation (visual only)", () => {
     assert.equal(frame.ball.onStair, false);
     assert.ok(frame.ball.position.x > 0);
     assertVisualOnlyContract(frame, input);
+  });
+
+  it("uses bullet-speed displacement on crash (visual only)", () => {
+    const early = computeArenaFrame({
+      phase: "crashed",
+      multiplierBp: 250,
+      crashMultiplierBp: 250,
+      elapsedMs: 12_000,
+      crashElapsedSec: 0.15,
+      reducedMotion: false,
+    });
+    const later = computeArenaFrame({
+      phase: "crashed",
+      multiplierBp: 250,
+      crashMultiplierBp: 250,
+      elapsedMs: 12_000,
+      crashElapsedSec: 0.4,
+      reducedMotion: false,
+    });
+    assert.ok(early.ball.position.x > 2);
+    assert.ok(later.ball.position.x > early.ball.position.x);
+    assert.ok(early.camera.shake > 0 || early.camera.fovBias > 0);
   });
 
   it("honors reduced motion by snapping crash without hop energy", () => {

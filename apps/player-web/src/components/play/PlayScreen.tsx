@@ -66,6 +66,7 @@ export function PlayScreen() {
   const [balanceMinor, setBalanceMinor] = useState(DEFAULT_DEMO_BALANCE);
   const [displayName, setDisplayName] = useState<string | null>(null);
   const [banner, setBanner] = useState<string | null>(null);
+  const [soundEnabled, setSoundEnabled] = useState(false);
   const cashingRef = useRef<Set<BetPanelIndex>>(new Set());
   const panelsRef = useRef(panels);
   panelsRef.current = panels;
@@ -78,6 +79,8 @@ export function PlayScreen() {
     setBalanceMinor(readDemoBalance());
     const name = window.sessionStorage.getItem("hilball_display_name");
     setDisplayName(name);
+    const sfx = window.sessionStorage.getItem("hilball_sfx_enabled");
+    setSoundEnabled(sfx === "1");
   }, []);
 
   const refreshRounds = useCallback(async () => {
@@ -278,6 +281,14 @@ export function PlayScreen() {
         crashMultiplierBp={round?.crashMultiplierBp ?? null}
         startedAt={round?.startedAt ?? null}
         crashedAt={round?.crashedAt ?? null}
+        soundEnabled={soundEnabled}
+        onToggleSound={() => {
+          setSoundEnabled((prev) => {
+            const next = !prev;
+            window.sessionStorage.setItem("hilball_sfx_enabled", next ? "1" : "0");
+            return next;
+          });
+        }}
       />
       <div className="hb-play__bets">
         <BetPanel

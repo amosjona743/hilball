@@ -237,7 +237,13 @@ export function ArenaDemo() {
           boxShadow: "inset 0 0 0 1px rgba(212,175,55,0.08)",
         }}
       >
-        <ArenaCanvas key={runEpoch} getInput={getInput} overlay={overlay} onFrame={onFrame} />
+        <ArenaCanvas
+          key={runEpoch}
+          getInput={getInput}
+          overlay={overlay}
+          onFrame={onFrame}
+          soundEnabled
+        />
       </div>
 
       <div
