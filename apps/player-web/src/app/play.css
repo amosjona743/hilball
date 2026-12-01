@@ -707,4 +707,22 @@
   .hb-bet__chips {
     grid-template-columns: repeat(2, 1fr);
   }
+  .hb-banner {
+    margin-top: 0.3rem;
+    padding: 0.35rem 0.5rem;
+    font-size: 0.72rem;
+  }
+  .hb-arena-wrap {
+    min-height: 200px;
+    height: min(36vh, 240px);
+  }
+  .hb-bets {
+    padding: 0.4rem 0.5rem 0.55rem;
+  }
+  .hb-bet {
+    padding: 0.55rem;
+  }
+  .hb-bet__btn {
+    min-height: 2.7rem;
+  }
 }
