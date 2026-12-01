@@ -1,26 +1,36 @@
 :root {
-  --hb-bg: #080b10;
-  --hb-bg-elevated: #10151e;
-  --hb-bg-panel: #0c1119;
-  --hb-bg-inset: #070a0f;
-  --hb-gold: #d4af37;
-  --hb-gold-soft: #e6c76a;
-  --hb-gold-deep: #9a7b22;
-  --hb-gold-bright: #f0d978;
-  --hb-text: #f3efe6;
-  --hb-muted: rgba(243, 239, 230, 0.68);
-  --hb-border: rgba(212, 175, 55, 0.32);
-  --hb-border-strong: rgba(212, 175, 55, 0.55);
-  --hb-danger: #c45c5c;
-  --hb-success: #5aa87a;
-  --hb-radius: 14px;
+  --hb-bg: #0e1015;
+  --hb-panel: #22252d;
+  --hb-input: #14161b;
+  --hb-secondary: #343944;
+  --hb-text: #ffffff;
+  --hb-muted: #a6adb9;
+  --hb-accent: #f5c451;
+  --hb-place: #28a745;
+  --hb-cash: #d99b25;
+  --hb-win: #28a745;
+  --hb-lose: #ef4444;
+  --hb-history-low: #3b82f6;
+  --hb-history-mid: #a855f7;
+  --hb-history-high: #ec4899;
+  --hb-border: rgba(166, 173, 185, 0.22);
+  --hb-radius: 12px;
   --hb-radius-sm: 8px;
-  --hb-shadow-deep: 0 18px 40px rgba(0, 0, 0, 0.55);
-  --hb-shadow-inset: inset 0 1px 0 rgba(255, 245, 220, 0.06), inset 0 -1px 0 rgba(0, 0, 0, 0.45);
-  --hb-font-display: "Cinzel", "Times New Roman", serif;
-  --hb-font-body: "Figtree", "Segoe UI", sans-serif;
-  --hb-font-num: "Cormorant Garamond", "Times New Roman", serif;
-  --hb-noise: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  --hb-font: "DM Sans", "Segoe UI", sans-serif;
+  --hb-font-display: "Syne", "DM Sans", sans-serif;
+  --hb-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --hb-safe-top: env(safe-area-inset-top, 0px);
+  --hb-nav-h: 3.6rem;
+  /* Legacy aliases */
+  --hb-gold: var(--hb-accent);
+  --hb-gold-soft: var(--hb-accent);
+  --hb-danger: var(--hb-lose);
+  --hb-success: var(--hb-win);
+  --hb-bg-elevated: var(--hb-panel);
+  --hb-bg-panel: var(--hb-panel);
+  --hb-bg-inset: var(--hb-input);
+  --hb-font-body: var(--hb-font);
+  --hb-font-num: var(--hb-font);
 }
 
 * {
@@ -31,51 +41,43 @@ html,
 body {
   margin: 0;
   min-height: 100%;
-  background:
-    radial-gradient(ellipse 90% 55% at 50% -18%, rgba(212, 175, 55, 0.18), transparent 58%),
-    radial-gradient(ellipse 50% 40% at 85% 90%, rgba(154, 123, 34, 0.08), transparent 55%),
-    linear-gradient(180deg, #0d121b 0%, var(--hb-bg) 42%, #04060a 100%);
+  background: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(245, 196, 81, 0.08), transparent 55%),
+    linear-gradient(180deg, #12151c 0%, var(--hb-bg) 40%, #0a0c10 100%);
   color: var(--hb-text);
-  font-family: var(--hb-font-body);
+  font-family: var(--hb-font);
   -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-}
-
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  opacity: 0.035;
-  background-image: var(--hb-noise);
-  background-size: 180px 180px;
-  mix-blend-mode: soft-light;
-}
-
-body > * {
-  position: relative;
-  z-index: 1;
 }
 
 a {
-  color: var(--hb-gold);
+  color: var(--hb-accent);
   text-decoration: none;
 }
 
 a:hover {
-  color: var(--hb-gold-soft);
+  color: #ffd86a;
 }
 
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 @keyframes hb-fade-up {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -83,26 +85,30 @@ input {
   }
 }
 
-@keyframes hb-glow {
+@keyframes hb-pulse-soft {
   0%,
   100% {
-    box-shadow:
-      0 0 0 1px rgba(212, 175, 55, 0.18),
-      0 12px 28px rgba(0, 0, 0, 0.35);
+    opacity: 1;
   }
   50% {
-    box-shadow:
-      0 0 0 1px rgba(212, 175, 55, 0.32),
-      0 16px 36px rgba(0, 0, 0, 0.42),
-      0 0 28px rgba(212, 175, 55, 0.12);
+    opacity: 0.72;
   }
 }
 
-@keyframes hb-shimmer {
-  0% {
-    background-position: 120% 0;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
-  100% {
-    background-position: -20% 0;
-  }
+}
+
+html.hb-reduced-motion *,
+html.hb-reduced-motion *::before,
+html.hb-reduced-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
 }

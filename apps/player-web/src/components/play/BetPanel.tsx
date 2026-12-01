@@ -1,49 +1,60 @@
 "use client";
 
-import { BetPanelMode, PanelBetPhase, type PanelBetView } from "@hilball/shared-types";
+import { BetPanelMode, PanelBetPhase } from "@hilball/shared-types";
 import {
   STAKE_CHIPS_MINOR,
   STAKE_MAX_MINOR,
   STAKE_MIN_MINOR,
+  STAKE_STEP,
+  canCancelBet,
   canCashOut,
   canEditStake,
   canPlaceBet,
   type PanelAction,
+  type PanelUiState,
 } from "../../lib/betting/panel-state";
-import {
-  formatMinorUnits,
-  formatMultiplierBp,
-  minorToMajorString,
-  parseAutoCashOutToBp,
-  parseStakeMajorToMinor,
-} from "../../lib/format";
+import { formatCredits, formatMultiplierBp, minorToMajorString, parseAutoCashOutToBp } from "../../lib/format";
 
 export function BetPanel({
   panel,
   roundBettingOpen,
   roundRunning,
+  liveMultiplier,
   dispatch,
   onPlace,
+  onCancel,
   onCashOut,
+  onCollapse,
+  realBlocked,
 }: {
-  panel: PanelBetView;
+  panel: PanelUiState;
   roundBettingOpen: boolean;
   roundRunning: boolean;
+  liveMultiplier: number;
   dispatch: (action: PanelAction) => void;
   onPlace: () => void;
+  onCancel: () => void;
   onCashOut: () => void;
+  onCollapse?: () => void;
+  realBlocked?: boolean;
 }) {
-  const editable = canEditStake(panel.phase);
-  const placeEnabled = canPlaceBet(panel.phase, roundBettingOpen);
-  const cashEnabled = canCashOut(panel.phase, roundRunning);
+  const editable = canEditStake(panel.phase) && !realBlocked;
+  const placeEnabled = canPlaceBet(panel.phase, roundBettingOpen) && !realBlocked;
+  const cancelEnabled = canCancelBet(panel.phase, roundBettingOpen) && !realBlocked;
+  const cashEnabled = canCashOut(panel.phase, roundRunning) && !realBlocked;
   const label = panel.panelIndex === 0 ? "Bet 1" : "Bet 2";
+  const open = panel.phase === PanelBetPhase.OPEN;
 
   return (
     <article className="hb-bet" data-panel={panel.panelIndex} aria-label={label}>
       <div className="hb-bet__top">
-        <div className="hb-bet__title-row">
+        <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
           <h2 className="hb-bet__title">{label}</h2>
-          <span className="hb-bet__index">Panel {panel.panelIndex + 1}</span>
+          {onCollapse ? (
+            <button type="button" className="hb-bet__collapse" aria-label="Collapse panel" onClick={onCollapse}>
+              ✕
+            </button>
+          ) : null}
         </div>
         <div className="hb-bet__modes" role="tablist" aria-label={`${label} mode`}>
           {[BetPanelMode.MANUAL, BetPanelMode.AUTO].map((mode) => (
@@ -52,9 +63,7 @@ export function BetPanel({
               type="button"
               role="tab"
               aria-selected={panel.mode === mode}
-              className={
-                panel.mode === mode ? "hb-bet__mode hb-bet__mode--active" : "hb-bet__mode"
-              }
+              className={panel.mode === mode ? "hb-bet__mode hb-bet__mode--active" : "hb-bet__mode"}
               disabled={!editable}
               onClick={() => dispatch({ type: "SET_MODE", mode })}
             >
@@ -64,29 +73,29 @@ export function BetPanel({
         </div>
       </div>
 
-      <label className="hb-bet__field">
-        <span>Stake</span>
-        <span className="hb-bet__field-shell">
-          <span className="hb-bet__prefix" aria-hidden>
-            $
-          </span>
-          <input
-            type="number"
-            inputMode="decimal"
-            min={STAKE_MIN_MINOR / 100}
-            max={STAKE_MAX_MINOR / 100}
-            step="0.01"
-            disabled={!editable}
-            value={minorToMajorString(panel.stakeMinor)}
-            onChange={(e) => {
-              const minor = parseStakeMajorToMinor(e.target.value);
-              if (minor == null) return;
-              const clamped = Math.min(STAKE_MAX_MINOR, Math.max(STAKE_MIN_MINOR, minor));
-              dispatch({ type: "SET_STAKE", stakeMinor: clamped });
-            }}
-          />
-        </span>
-      </label>
+      <div className="hb-bet__stake-row">
+        <button type="button" disabled={!editable} onClick={() => dispatch({ type: "NUDGE_STAKE", delta: -STAKE_STEP })}>
+          −
+        </button>
+        <input
+          type="number"
+          inputMode="numeric"
+          min={STAKE_MIN_MINOR}
+          max={STAKE_MAX_MINOR}
+          step={STAKE_STEP}
+          disabled={!editable}
+          value={panel.stakeMinor}
+          onChange={(e) => {
+            const n = Math.floor(Number(e.target.value));
+            if (!Number.isFinite(n)) return;
+            dispatch({ type: "SET_STAKE", stakeMinor: n });
+          }}
+          aria-label={`${label} stake`}
+        />
+        <button type="button" disabled={!editable} onClick={() => dispatch({ type: "NUDGE_STAKE", delta: STAKE_STEP })}>
+          +
+        </button>
+      </div>
 
       <div className="hb-bet__chips" aria-label="Quick stakes">
         {STAKE_CHIPS_MINOR.map((chip) => (
@@ -97,84 +106,76 @@ export function BetPanel({
             className={panel.stakeMinor === chip ? "hb-bet__chip hb-bet__chip--active" : "hb-bet__chip"}
             onClick={() => dispatch({ type: "SET_STAKE", stakeMinor: chip })}
           >
-            {formatMinorUnits(chip).replace("USD ", "")}
+            {formatCredits(chip)}
           </button>
         ))}
       </div>
 
-      <label className="hb-bet__field">
-        <span>Auto cash out</span>
-        <span className="hb-bet__field-shell">
-          <span className="hb-bet__prefix" aria-hidden>
-            ×
-          </span>
-          <input
-            type="text"
-            inputMode="decimal"
-            placeholder="e.g. 2.00"
-            disabled={panel.phase === PanelBetPhase.PENDING || panel.phase === PanelBetPhase.CASHING_OUT}
-            value={
-              panel.autoCashOutBp == null ? "" : (panel.autoCashOutBp / 100).toFixed(2)
+      <label className="hb-bet__auto">
+        <input
+          type="checkbox"
+          checked={panel.autoEnabled}
+          disabled={panel.phase === PanelBetPhase.PENDING || panel.phase === PanelBetPhase.CASHING_OUT}
+          onChange={(e) => dispatch({ type: "SET_AUTO_ENABLED", enabled: e.target.checked })}
+        />
+        Auto cash-out
+        <input
+          type="text"
+          inputMode="decimal"
+          disabled={!panel.autoEnabled}
+          defaultValue={panel.autoCashOutBp == null ? "2.00" : minorToMajorString(panel.autoCashOutBp)}
+          key={`auto-${panel.panelIndex}-${panel.autoCashOutBp ?? "x"}`}
+          onBlur={(e) => {
+            const bp = parseAutoCashOutToBp(e.target.value);
+            if (bp == null) {
+              e.target.value = panel.autoCashOutBp == null ? "2.00" : minorToMajorString(panel.autoCashOutBp);
+              return;
             }
-            onChange={(e) => {
-              const raw = e.target.value.trim();
-              if (!raw) {
-                dispatch({ type: "SET_AUTO_CASHOUT", autoCashOutBp: null });
-                return;
-              }
-              const bp = parseAutoCashOutToBp(raw);
-              if (bp == null) return;
-              dispatch({ type: "SET_AUTO_CASHOUT", autoCashOutBp: bp });
-            }}
-          />
-        </span>
+            dispatch({ type: "SET_AUTO_CASHOUT", autoCashOutBp: bp });
+          }}
+          aria-label="Auto cash-out multiplier"
+        />
+        ×
       </label>
 
       <div className="hb-bet__status" aria-live="polite">
-        <span>{panel.phase.replaceAll("_", " ")}</span>
-        {panel.stubPreview ? <span className="hb-bet__stub">stub preview</span> : null}
-        {panel.cashOutMultiplierBp != null ? (
+        {realBlocked ? (
+          <span>Real wagering unavailable</span>
+        ) : open && roundRunning ? (
           <span>
-            {formatMultiplierBp(panel.cashOutMultiplierBp)} →{" "}
-            {formatMinorUnits(panel.payoutMinor ?? 0)}
+            Live {formatCredits(Math.floor(panel.stakeMinor * liveMultiplier))} @ {liveMultiplier.toFixed(2)}x
           </span>
-        ) : null}
+        ) : panel.phase === PanelBetPhase.CASHED_OUT && !roundBettingOpen ? (
+          <span>
+            Collected {formatCredits(panel.payoutMinor ?? 0)}
+            {panel.cashOutMultiplierBp != null ? ` @ ${formatMultiplierBp(panel.cashOutMultiplierBp)}` : ""}
+          </span>
+        ) : panel.phase === PanelBetPhase.LOST && !roundBettingOpen ? (
+          <span>Ball gone — stake lost</span>
+        ) : open ? (
+          <span>Bet accepted</span>
+        ) : roundBettingOpen ? (
+          <span>Ready to bet</span>
+        ) : (
+          <span>Independent panel</span>
+        )}
       </div>
 
       {panel.lastError ? <p className="hb-bet__error">{panel.lastError}</p> : null}
 
-      <div className="hb-bet__actions">
-        {panel.phase === PanelBetPhase.OPEN || panel.phase === PanelBetPhase.CASHING_OUT ? (
-          <button
-            type="button"
-            className="hb-bet__btn hb-bet__btn--cash"
-            disabled={!cashEnabled || panel.phase === PanelBetPhase.CASHING_OUT}
-            onClick={onCashOut}
-          >
-            {panel.phase === PanelBetPhase.CASHING_OUT ? "Cashing out…" : "Cash out"}
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="hb-bet__btn hb-bet__btn--place"
-            disabled={!placeEnabled || panel.phase === PanelBetPhase.PENDING}
-            onClick={onPlace}
-          >
-            {panel.phase === PanelBetPhase.PENDING ? "Placing…" : "Place bet"}
-          </button>
-        )}
-        {(panel.phase === PanelBetPhase.CASHED_OUT ||
-          panel.phase === PanelBetPhase.LOST ||
-          panel.phase === PanelBetPhase.REJECTED) && (
-          <button
-            type="button"
-            className="hb-bet__btn hb-bet__btn--ghost"
-            onClick={() => dispatch({ type: "RESET_IDLE" })}
-          >
-            Reset
-          </button>
-        )}
-      </div>
+      {open && roundBettingOpen ? (
+        <button type="button" className="hb-bet__btn hb-bet__btn--ghost" disabled={!cancelEnabled} onClick={onCancel}>
+          Cancel bet
+        </button>
+      ) : open && roundRunning ? (
+        <button type="button" className="hb-bet__btn hb-bet__btn--cash" disabled={!cashEnabled} onClick={onCashOut}>
+          Cash out {formatCredits(Math.floor(panel.stakeMinor * liveMultiplier))}
+        </button>
+      ) : (
+        <button type="button" className="hb-bet__btn hb-bet__btn--place" disabled={!placeEnabled} onClick={onPlace}>
+          Place bet
+        </button>
+      )}
     </article>
   );
 }

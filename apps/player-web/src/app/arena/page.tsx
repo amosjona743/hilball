@@ -1,11 +1,6 @@
-import { ArenaDemo } from "../../components/arena/ArenaDemo";
+import { redirect } from "next/navigation";
 
-export const metadata = {
-  title: "HILBALL Arena · visual demo",
-  description:
-    "Visual-only golden ball arena. Simulated server crash points drive the shoot-away — never money.",
-};
-
+/** Legacy Three.js arena route — Canvas play shell is canonical. */
 export default function ArenaPage() {
-  return <ArenaDemo />;
+  redirect("/play");
 }
