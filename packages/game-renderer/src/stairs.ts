@@ -24,7 +24,17 @@ export const STAIR = {
   stringerThickness: 0.14,
   /** Handrail height above tread surface. */
   railHeight: 0.72,
+  /**
+   * Fraction of each step spent rolling on the flat tread before the lip drop.
+   * Drives both `stairSurfaceAt` and bounce ballistics.
+   */
+  flatFrac: 0.62,
 } as const;
+
+/** Human-facing step label for index 0..∞ (step 1 at the top). */
+export function stepDisplayNumber(index: number): number {
+  return Math.max(0, Math.floor(index)) + 1;
+}
 
 /** Descent pitch in radians (rise over run). */
 export function stairPitchRad(): number {
@@ -51,8 +61,8 @@ export function stairStepCenter(index: number): { x: number; y: number; z: numbe
 }
 
 /**
- * Top surface Y for a continuous descent along progress (fractional steps).
- * Progress 0 sits on step 0; progress 1.5 is halfway between steps 1 and 2.
+ * Contact surface along progress: flat roll on the tread, then a lip drop to the next step.
+ * Bounce ballistics layer airborne height on top; this is the solid stair geometry path.
  */
 export function stairSurfaceAt(progress: number): { x: number; y: number; z: number; stepIndex: number } {
   const clamped = Math.max(0, progress);
@@ -60,11 +70,24 @@ export function stairSurfaceAt(progress: number): { x: number; y: number; z: num
   const frac = clamped - stepIndex;
   const a = stairStepCenter(stepIndex);
   const b = stairStepCenter(stepIndex + 1);
+  const flat = STAIR.flatFrac;
+  if (frac <= flat) {
+    const u = frac / flat;
+    return {
+      x: a.x,
+      y: a.y + STAIR.rise * 0.5,
+      // Travel most of the run on the flat tread before the nosing.
+      z: a.z + (b.z - a.z) * (u * 0.88),
+      stepIndex,
+    };
+  }
+  const t = (frac - flat) / (1 - flat);
+  // Smoothstep — soft leave at the lip, firm settle onto the next tread.
+  const s = t * t * (3 - 2 * t);
   return {
-    x: a.x + (b.x - a.x) * frac,
-    // Flat tread then drop at the lip — lerp Y for a continuous path; bounce adds liftoff.
-    y: a.y + (b.y - a.y) * frac + STAIR.rise * 0.5,
-    z: a.z + (b.z - a.z) * frac,
+    x: a.x,
+    y: a.y + STAIR.rise * 0.5 + (b.y - a.y) * s,
+    z: a.z + (b.z - a.z) * (0.88 + 0.12 * s),
     stepIndex,
   };
 }

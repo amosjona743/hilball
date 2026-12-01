@@ -24,9 +24,10 @@ export function FollowCamera({
   target,
   getTarget,
   getCameraHints,
-  lag = 4.5,
-  offset = { x: 2.6, y: 2.4, z: -3.9 },
-  baseFov = 44,
+  lag = 5.2,
+  // Lower / closer — sells tread contacts, numbers, and massy landings.
+  offset = { x: 2.15, y: 1.95, z: -3.35 },
+  baseFov = 46,
 }: FollowCameraProps) {
   const { camera } = useThree();
   const boot = target ?? { x: 0, y: 1.4, z: 0 };

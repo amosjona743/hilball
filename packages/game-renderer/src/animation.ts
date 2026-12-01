@@ -96,8 +96,12 @@ function speedNormFromProgress(progress: number): number {
   return Math.min(1, progress / 18);
 }
 
+const BALL_RADIUS = 0.42;
+
 /**
- * Asymmetric hop: long hang near the lip, snappy landing for a metallic impact feel.
+ * Progress-driven contact ballistics (visual only).
+ * Flat tread roll → lip leave → gravity fall → hard metallic land + short settle bounce.
+ * No continuous sine hop — that read as toy motion.
  */
 function bounceOffset(
   progress: number,
@@ -107,25 +111,69 @@ function bounceOffset(
 ): { y: number; norm: number; impact: number } {
   if (!enabled || reduced) return { y: 0, norm: 0, impact: 0 };
   const frac = progress - Math.floor(progress);
-  // Ease-out rise, ease-in fall → heavier landing.
-  const shaped = frac < 0.55 ? Math.sin((frac / 0.55) * (Math.PI / 2)) : Math.cos(((frac - 0.55) / 0.45) * (Math.PI / 2));
-  const amp = STAIR.rise * (0.48 + speedNorm * 0.22);
-  const norm = Math.max(0, shaped);
-  // Impact pulse near tread contact (frac ≈ 0 or ≈ 1).
-  const nearLand = frac < 0.08 || frac > 0.94 ? 1 - Math.min(frac, 1 - frac) / 0.08 : 0;
-  return { y: norm * amp, norm, impact: Math.max(0, Math.min(1, nearLand)) };
+  const flat = STAIR.flatFrac;
+  const landWindow = 0.07;
+
+  // Fresh contact: brief compress into the tread, then a short massy rebound.
+  if (frac < landWindow) {
+    const u = frac / landWindow;
+    if (u < 0.32) {
+      const c = u / 0.32;
+      const sink = -STAIR.rise * 0.035 * Math.sin(c * Math.PI);
+      return { y: sink, norm: 0, impact: 1 - c * 0.35 };
+    }
+    const r = (u - 0.32) / 0.68;
+    const amp = STAIR.rise * (0.14 + speedNorm * 0.1);
+    // Ease-out rise, hard ease-in fall — heavy metal sphere.
+    const shaped = r < 0.4 ? 1 - (1 - r / 0.4) ** 2 : 1 - ((r - 0.4) / 0.6) ** 2;
+    return {
+      y: Math.max(0, shaped) * amp,
+      norm: Math.max(0, shaped),
+      impact: Math.max(0, 1 - r * 1.4),
+    };
+  }
+
+  // Solid roll across the tread — ball stays planted.
+  if (frac <= flat) {
+    return { y: 0, norm: 0, impact: 0 };
+  }
+
+  // Airborne after the nosing: slow tip-off, accelerating gravity fall.
+  const t = (frac - flat) / (1 - flat);
+  const apexAt = 0.22;
+  const amp = STAIR.rise * (0.42 + speedNorm * 0.38);
+  let height: number;
+  if (t < apexAt) {
+    const u = t / apexAt;
+    // Ease-out leave (ball rolls off edge with lingering contact feel).
+    height = 1 - (1 - u) ** 3;
+  } else {
+    const u = (t - apexAt) / (1 - apexAt);
+    // Accelerating fall onto the next tread.
+    height = 1 - u * u;
+  }
+  const nearLand = t > 0.82 ? (t - 0.82) / 0.18 : 0;
+  return {
+    y: Math.max(0, height) * amp,
+    norm: Math.max(0, height),
+    impact: Math.max(0, Math.min(1, nearLand)),
+  };
 }
 
-function rollRotation(progress: number, reduced: boolean, speedNorm: number): Vec3 {
+/** No-slip roll matching path length; bank only while airborne. */
+function rollRotation(
+  progress: number,
+  reduced: boolean,
+  speedNorm: number,
+  bounceNorm: number,
+): Vec3 {
   if (reduced) return { x: 0, y: 0, z: 0 };
   const distance = progress * Math.hypot(STAIR.run, STAIR.rise);
-  const radius = 0.42;
-  const lean = 0.05 + speedNorm * 0.12;
-  return {
-    x: distance / radius,
-    y: progress * 0.18,
-    z: Math.sin(progress * 1.7) * lean,
-  };
+  const pitch = -distance / BALL_RADIUS;
+  // Tiny yaw from stair pitch — no sine wobble.
+  const yaw = progress * 0.04;
+  const bank = bounceNorm > 0.05 ? bounceNorm * (0.08 + speedNorm * 0.1) : 0;
+  return { x: pitch, y: yaw, z: bank };
 }
 
 /**
@@ -260,11 +308,11 @@ export function computeArenaFrame(input: ArenaVisualInput): ArenaFrame {
   const ball: BallPose = {
     position: {
       x: surface.x,
-      y: surface.y + 0.42 + hop.y,
+      y: surface.y + BALL_RADIUS + hop.y,
       z: surface.z,
     },
-    rotation: rollRotation(runningProgress, reduced, speedNorm),
-    onStair: true,
+    rotation: rollRotation(runningProgress, reduced, speedNorm, hop.norm),
+    onStair: hop.norm < 0.55,
     progress: runningProgress,
     bounceNorm: hop.norm,
     speedNorm,
@@ -274,15 +322,16 @@ export function computeArenaFrame(input: ArenaVisualInput): ArenaFrame {
   return {
     displayMultiplierBp,
     ball,
+    // Camera looks slightly down-stair so tread numbers + contacts read clearly.
     cameraTarget: {
       x: surface.x,
-      y: surface.y + 1.35 + speedNorm * 0.15,
-      z: surface.z + speedNorm * 0.35,
+      y: surface.y + 1.15 + speedNorm * 0.2,
+      z: surface.z + 0.45 + speedNorm * 0.55,
     },
     camera: {
-      shake: hop.impact * (0.08 + speedNorm * 0.12),
-      fovBias: speedNorm * 2.5,
-      lag: 4.2 + speedNorm * 2.4,
+      shake: hop.impact * (0.14 + speedNorm * 0.18),
+      fovBias: speedNorm * 3.2 + hop.impact * 1.5,
+      lag: 5.2 + speedNorm * 2.8,
     },
     phase: "running",
     crashDrivenByServer: false,
