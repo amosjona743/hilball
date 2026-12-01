@@ -102,7 +102,9 @@ export function ArenaMount({
   return (
     <section className="hb-arena" aria-label="Game arena">
       <div className="hb-arena__hud">
-        <span className="hb-arena__status">{status ?? "NO ROUND"}</span>
+        <span className="hb-arena__status" data-phase={status ?? "NO_ROUND"}>
+          {status ?? "NO ROUND"}
+        </span>
         <strong className="hb-arena__mult" aria-live="polite">
           {formatMultiplierBp(displayMultiplierBp)}
         </strong>

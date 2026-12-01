@@ -41,7 +41,10 @@ export function BetPanel({
   return (
     <article className="hb-bet" data-panel={panel.panelIndex} aria-label={label}>
       <div className="hb-bet__top">
-        <h2 className="hb-bet__title">{label}</h2>
+        <div className="hb-bet__title-row">
+          <h2 className="hb-bet__title">{label}</h2>
+          <span className="hb-bet__index">Panel {panel.panelIndex + 1}</span>
+        </div>
         <div className="hb-bet__modes" role="tablist" aria-label={`${label} mode`}>
           {[BetPanelMode.MANUAL, BetPanelMode.AUTO].map((mode) => (
             <button
@@ -63,21 +66,26 @@ export function BetPanel({
 
       <label className="hb-bet__field">
         <span>Stake</span>
-        <input
-          type="number"
-          inputMode="decimal"
-          min={STAKE_MIN_MINOR / 100}
-          max={STAKE_MAX_MINOR / 100}
-          step="0.01"
-          disabled={!editable}
-          value={minorToMajorString(panel.stakeMinor)}
-          onChange={(e) => {
-            const minor = parseStakeMajorToMinor(e.target.value);
-            if (minor == null) return;
-            const clamped = Math.min(STAKE_MAX_MINOR, Math.max(STAKE_MIN_MINOR, minor));
-            dispatch({ type: "SET_STAKE", stakeMinor: clamped });
-          }}
-        />
+        <span className="hb-bet__field-shell">
+          <span className="hb-bet__prefix" aria-hidden>
+            $
+          </span>
+          <input
+            type="number"
+            inputMode="decimal"
+            min={STAKE_MIN_MINOR / 100}
+            max={STAKE_MAX_MINOR / 100}
+            step="0.01"
+            disabled={!editable}
+            value={minorToMajorString(panel.stakeMinor)}
+            onChange={(e) => {
+              const minor = parseStakeMajorToMinor(e.target.value);
+              if (minor == null) return;
+              const clamped = Math.min(STAKE_MAX_MINOR, Math.max(STAKE_MIN_MINOR, minor));
+              dispatch({ type: "SET_STAKE", stakeMinor: clamped });
+            }}
+          />
+        </span>
       </label>
 
       <div className="hb-bet__chips" aria-label="Quick stakes">
@@ -96,25 +104,30 @@ export function BetPanel({
 
       <label className="hb-bet__field">
         <span>Auto cash out</span>
-        <input
-          type="text"
-          inputMode="decimal"
-          placeholder="e.g. 2.00"
-          disabled={panel.phase === PanelBetPhase.PENDING || panel.phase === PanelBetPhase.CASHING_OUT}
-          value={
-            panel.autoCashOutBp == null ? "" : (panel.autoCashOutBp / 100).toFixed(2)
-          }
-          onChange={(e) => {
-            const raw = e.target.value.trim();
-            if (!raw) {
-              dispatch({ type: "SET_AUTO_CASHOUT", autoCashOutBp: null });
-              return;
+        <span className="hb-bet__field-shell">
+          <span className="hb-bet__prefix" aria-hidden>
+            ×
+          </span>
+          <input
+            type="text"
+            inputMode="decimal"
+            placeholder="e.g. 2.00"
+            disabled={panel.phase === PanelBetPhase.PENDING || panel.phase === PanelBetPhase.CASHING_OUT}
+            value={
+              panel.autoCashOutBp == null ? "" : (panel.autoCashOutBp / 100).toFixed(2)
             }
-            const bp = parseAutoCashOutToBp(raw);
-            if (bp == null) return;
-            dispatch({ type: "SET_AUTO_CASHOUT", autoCashOutBp: bp });
-          }}
-        />
+            onChange={(e) => {
+              const raw = e.target.value.trim();
+              if (!raw) {
+                dispatch({ type: "SET_AUTO_CASHOUT", autoCashOutBp: null });
+                return;
+              }
+              const bp = parseAutoCashOutToBp(raw);
+              if (bp == null) return;
+              dispatch({ type: "SET_AUTO_CASHOUT", autoCashOutBp: bp });
+            }}
+          />
+        </span>
       </label>
 
       <div className="hb-bet__status" aria-live="polite">
